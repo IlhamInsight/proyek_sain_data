@@ -1,13 +1,27 @@
+import os
+from pathlib import Path
+
 import numpy as np
+import pywt
 from PIL import Image, ImageOps, ImageStat
-from scipy import ndimage
+from scipy import ndimage, signal
+
+# Pastikan cache bobot pretrained berada secara lokal di dalam folder proyek agar bekerja 100% offline
+_DEFAULT_TORCH_CACHE = Path(__file__).resolve().parent / ".torch_cache"
+if not _DEFAULT_TORCH_CACHE.exists():
+    _ALT_CACHE = Path(__file__).resolve().parents[1] / ".torch_cache"
+    if _ALT_CACHE.exists():
+        _DEFAULT_TORCH_CACHE = _ALT_CACHE
+os.environ.setdefault("TORCH_HOME", str(_DEFAULT_TORCH_CACHE))
+
+import torch
+import torch.nn as nn
+from torchvision import models, transforms
 
 
-# 75 fitur visual tahan-pencahayaan dan tahan-warna-lantai (floor-invariant)
-# serta keragaman warna klasik (standar deviasi RGB/HSV) dan geometri objek foreground
-# untuk klasifikasi kerapian alas kaki bebas overfitting.
-FEATURE_COLUMNS = [
-    # 1. Keragaman warna klasik (standar deviasi per kanal - invarian terhadap warna lantai)
+# 79 fitur visual klasik & struktural (dapat diinterpretasi secara fisik)
+CLASSICAL_FEATURE_COLUMNS = [
+    # 1. Keragaman warna klasik (standar deviasi RGB/HSV & warna oponen)
     "std_red",
     "std_green",
     "std_blue",
@@ -18,82 +32,91 @@ FEATURE_COLUMNS = [
     "val_std",
     "rg_std",
     "yb_std",
-    "inter_blk_sat_cv",
-    "blk_hue_std_mean",
-    "blk_hue_std_cv",
-    # 2. Keteraturan orientasi gradien & paralelisme (Structure Tensor)
+    # 2. Deteksi gumpalan/pulau alas kaki zona lantai (Morphological Top-Hat)
+    "bot_sal_mean",
+    "bot_sal_std",
+    "bot_vs_mid_sal",
+    "n_islands",
+    "bot_islands",
+    "largest_island_ratio",
+    "island_nn_mean",
+    "island_nn_std",
+    "fl_bbox_area",
+    "fl_packing",
+    "fl_dist_mean",
+    "fl_dist_p75",
+    "fl_spread_x",
+    "fl_spread_y",
+    "fl_elongation",
+    # 3. Orientasi terurut & Radon zona lantai (invarian sudut perspektif diagonal)
+    "dom1_share",
+    "dom2_share",
+    "dom3_share",
     "orient_entropy",
     "orient_gini",
-    "orient_max",
-    "orient_entropy_s",
-    "orient_gini_s",
-    "ortho_ratio",
-    "diag_ratio",
-    "ortho_diag_ratio",
-    "global_coh",
-    "blk_coh_mean",
-    "blk_coh_std",
-    "center_coh",
-    # 3. Sebaran & kepadatan tepi spasial (Grid 4x4 & 8x8)
+    "fl_orient_ent",
+    "fl_orient_gini",
+    "fl_dom2_share",
+    "fl_radon_cv_max",
+    "fl_radon_aniso",
+    "fl_radon_peak",
+    "fl_radon_gini_max",
+    # 4. Sebaran tepi spasial multi-grid & geometri foreground global
     "spatial_edge_entropy",
     "ed_cv",
-    "ed_s_cv",
     "ed_gini",
     "fine_entropy",
     "fine_cv",
     "fine_gini",
-    # 4. Spektrum Frekuensi 2D FFT (Radial & Angular alignment)
-    "fft_ang_entropy",
-    "fft_ang_gini",
-    "fft_ang_max",
-    "fft_band_0",
-    "fft_band_1",
-    "fft_band_2",
-    "fft_band_3",
-    "fft_band_4",
-    "fft_band_5",
-    # 5. Profil proyeksi, Radon alignment (rotasi-invarian), & kesimetrian citra
-    "row_proj_cv",
-    "col_proj_cv",
-    "max_proj_cv",
-    "proj_aniso",
-    "row_proj_gini",
-    "col_proj_gini",
-    "radon_cv_max",
-    "radon_aniso",
-    "radon_peak_max",
-    "lr_edge_sym",
-    "tb_edge_sym",
-    "center_lr_sym",
-    "lr_gray_corr",
-    "tb_gray_corr",
-    "center_border_ratio",
-    "top_bot_ratio",
-    "inner_outer_ratio",
-    # 6. Geometri & sebaran komponen objek foreground
     "fg_ratio",
     "fg_spread_x",
     "fg_spread_y",
     "fg_spread_diag",
     "fg_dist_mean",
     "fg_dist_p75",
-    "fg_dist_iqr",
-    "fg_elongation",
-    "n_comp",
-    # 7. Tekstur lokal LBP & GLCM (Gray-Level Co-occurrence Matrix)
-    "lbp_uniform",
-    "lbp_edge_ratio",
-    "glcm_contrast_mean",
-    "glcm_contrast_aniso",
-    "glcm_hom_mean",
-    "glcm_energy_mean",
-    "glcm_corr_mean",
-    "glcm_corr_aniso",
+    # 5. Simetri spasial & rasio pusat/tepi
+    "lr_edge_sym",
+    "tb_edge_sym",
+    "tb_gray_corr",
+    "center_border_ratio",
+    "inner_outer_ratio",
+    # 6. Spektrum Frekuensi 2D FFT (Radial & Angular)
+    "fft_ang_entropy",
+    "fft_ang_gini",
+    "fft_ang_top2",
+    "fft_band_0",
+    "fft_band_1",
+    "fft_band_2",
+    "fft_band_3",
+    "fft_band_4",
+    "fft_band_5",
+    # 7. LCN + 2D Directional Gabor Consistency & Dekomposisi Wavelet 2D (db2)
+    "gab_ent_S1",
+    "gab_top2_S1",
+    "gab_nh_sim_S1",
+    "gab_nv_sim_S1",
+    "gab_sp_gini_S1",
+    "gab_ent_S2",
+    "gab_top2_S2",
+    "gab_nh_sim_S2",
+    "gab_nv_sim_S2",
+    "gab_sp_gini_S2",
+    "dwt_ener_L1",
+    "dwt_aniso_L1",
+    "dwt_ener_L2",
+    "dwt_aniso_L2",
+    "dwt_ener_L3",
+    "dwt_aniso_L3",
 ]
+
+DEEP_MNV3_COLUMNS = [f"mnv3_full_{i}" for i in range(576)] + [f"mnv3_floor_{i}" for i in range(576)]
+DEEP_EFFB0_COLUMNS = [f"effb0_full_{i}" for i in range(1280)] + [f"effb0_floor_{i}" for i in range(1280)]
+
+# Total 3.791 fitur hibrida: 79 Fitur Klasik + 1.152 MobileNetV3-Small + 2.560 EfficientNet-B0
+FEATURE_COLUMNS = CLASSICAL_FEATURE_COLUMNS + DEEP_MNV3_COLUMNS + DEEP_EFFB0_COLUMNS
 
 
 def _gini(arr: np.ndarray) -> float:
-    """Menghitung koefisien ketimpangan Gini pada distribusi energi/gradien."""
     a = np.sort(np.abs(arr.ravel()))
     n = len(a)
     if n == 0 or a.sum() < 1e-12:
@@ -102,135 +125,207 @@ def _gini(arr: np.ndarray) -> float:
     return float((np.sum((2 * idx - n - 1) * a)) / (n * np.sum(a)))
 
 
-def _compute_glcm_features(gray_u8: np.ndarray, levels: int = 16) -> dict[str, float]:
-    """Menghitung fitur tekstur GLCM rata-rata dan anisotropi dari 4 arah (0, 45, 90, 135 derajat)."""
-    q = np.clip((gray_u8.astype(np.int32) * levels) // 256, 0, levels - 1)
-    distances = [(0, 1), (1, 0), (1, 1), (1, -1)]
-    contrasts, homs, energies, corrs = [], [], [], []
-    ii, jj = np.meshgrid(np.arange(levels), np.arange(levels), indexing="ij")
-    for dy, dx in distances:
-        y1 = slice(max(0, -dy), q.shape[0] - max(0, dy))
-        x1 = slice(max(0, -dx), q.shape[1] - max(0, dx))
-        y2 = slice(max(0, dy), q.shape[0] - max(0, -dy))
-        x2 = slice(max(0, dx), q.shape[1] - max(0, -dx))
-        p1, p2 = q[y1, x1].ravel(), q[y2, x2].ravel()
-        glcm = np.bincount(p1 * levels + p2, minlength=levels * levels).reshape(levels, levels).astype(np.float64)
-        glcm = glcm + glcm.T
-        glcm /= (glcm.sum() + 1e-12)
-        contrasts.append(np.sum(glcm * ((ii - jj) ** 2)))
-        homs.append(np.sum(glcm / (1.0 + np.abs(ii - jj))))
-        energies.append(np.sum(glcm ** 2))
-        mu_i, mu_j = np.sum(ii * glcm), np.sum(jj * glcm)
-        std_i = np.sqrt(np.sum(glcm * ((ii - mu_i) ** 2)) + 1e-12)
-        std_j = np.sqrt(np.sum(glcm * ((jj - mu_j) ** 2)) + 1e-12)
-        corrs.append(np.sum(glcm * (ii - mu_i) * (jj - mu_j)) / (std_i * std_j + 1e-12))
-
-    return {
-        "glcm_contrast_mean": round(float(np.mean(contrasts)), 6),
-        "glcm_contrast_aniso": round(float(np.max(contrasts) - np.min(contrasts)), 6),
-        "glcm_hom_mean": round(float(np.mean(homs)), 6),
-        "glcm_energy_mean": round(float(np.mean(energies)), 6),
-        "glcm_corr_mean": round(float(np.mean(corrs)), 6),
-        "glcm_corr_aniso": round(float(np.max(corrs) - np.min(corrs)), 6),
-    }
+def _make_gabor_bank() -> list[tuple[float, int, np.ndarray]]:
+    bank = []
+    for sigma, lambd in [(2.5, 5.0), (5.5, 11.0)]:
+        rad = int(2.5 * sigma)
+        y, x = np.mgrid[-rad : rad + 1, -rad : rad + 1].astype(np.float32)
+        for k in range(6):
+            theta = k * np.pi / 6.0
+            xr = x * np.cos(theta) + y * np.sin(theta)
+            yr = -x * np.sin(theta) + y * np.cos(theta)
+            env = np.exp(-(xr ** 2 + 0.35 * yr ** 2) / (2 * sigma ** 2))
+            real = env * np.cos(2 * np.pi * xr / lambd)
+            real -= real.mean()
+            real /= np.linalg.norm(real) + 1e-8
+            imag = env * np.sin(2 * np.pi * xr / lambd)
+            imag -= imag.mean()
+            imag /= np.linalg.norm(imag) + 1e-8
+            bank.append((sigma, k, real + 1j * imag))
+    return bank
 
 
-def extract_image_features(image: Image.Image) -> dict[str, float | int]:
-    """
-    Mengekstrak 75 fitur visual klasik & invarian lantai:
-    statistik warna RGB/HSV, gradien Sobel, tensor struktur, Radon alignment,
-    spektrum 2D FFT, geometri foreground, simetri, dan tekstur LBP/GLCM.
-    """
-    image = ImageOps.exif_transpose(image).convert("RGB")
-    w_orig, h_orig = image.size
-    resized = image.resize((224, 224), Image.Resampling.BILINEAR)
+GABOR_COMPLEX = _make_gabor_bank()
+
+_DEEP_EXTRACTORS = None
+_DEEP_PREPROCESS = transforms.Compose([
+    transforms.Resize((224, 224)),
+    transforms.ToTensor(),
+    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+])
+
+
+def _get_deep_extractors():
+    """Memuat frozen pretrained MobileNetV3-Small & EfficientNet-B0 secara lazy (0 parameter dilatih ulang)."""
+    global _DEEP_EXTRACTORS
+    if _DEEP_EXTRACTORS is None:
+        mnv3 = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.IMAGENET1K_V1)
+        mnv3_feat = nn.Sequential(mnv3.features, mnv3.avgpool, nn.Flatten()).eval()
+        for p in mnv3_feat.parameters():
+            p.requires_grad_(False)
+
+        eff = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.IMAGENET1K_V1)
+        eff_feat = nn.Sequential(eff.features, eff.avgpool, nn.Flatten()).eval()
+        for p in eff_feat.parameters():
+            p.requires_grad_(False)
+
+        _DEEP_EXTRACTORS = (mnv3_feat, eff_feat)
+    return _DEEP_EXTRACTORS
+
+
+@torch.no_grad()
+def _extract_deep_embedding_single(image_oriented: Image.Image) -> np.ndarray:
+    """Mengekstrak embedding semantik multi-view (Full View + Lower 72% Floor/Rack View) yang dinormalisasi L2."""
+    mnv3_feat, eff_feat = _get_deep_extractors()
+    w, h = image_oriented.size
+    lower_crop = image_oriented.crop((0, int(h * 0.28), w, h))
+    batch = torch.stack([_DEEP_PREPROCESS(image_oriented), _DEEP_PREPROCESS(lower_crop)])
+
+    e_mn = mnv3_feat(batch).numpy()
+    e_ef = eff_feat(batch).numpy()
+
+    e_mn = e_mn / (np.linalg.norm(e_mn, axis=1, keepdims=True) + 1e-8)
+    e_ef = e_ef / (np.linalg.norm(e_ef, axis=1, keepdims=True) + 1e-8)
+    return np.concatenate([e_mn[0], e_mn[1], e_ef[0], e_ef[1]]).astype(np.float32)
+
+
+def extract_classical_only(image_oriented: Image.Image) -> dict[str, float | int]:
+    """Mengekstrak 79 fitur klasik + metadata dimensi & warna rata-rata."""
+    w_orig, h_orig = image_oriented.size
+    resized = image_oriented.resize((224, 224), Image.Resampling.BILINEAR)
     rgb = np.asarray(resized, dtype=np.float32)
+    hsv_img = resized.convert("HSV")
+    hsv = np.asarray(hsv_img, dtype=np.float32)
 
-    # 1. Statistik warna klasik RGB & HSV
     rgb_stats = ImageStat.Stat(resized)
     r_m, g_m, b_m = rgb_stats.mean
     r_s, g_s, b_s = rgb_stats.stddev
-
-    hsv_img = resized.convert("HSV")
     hsv_stats = ImageStat.Stat(hsv_img)
     h_m, s_m, v_m = hsv_stats.mean
     h_s, s_s, v_s = hsv_stats.stddev
+    rg_std = float((rgb[:, :, 0] - rgb[:, :, 1]).std())
+    yb_std = float((0.5 * (rgb[:, :, 0] + rgb[:, :, 1]) - rgb[:, :, 2]).std())
 
-    hsv_arr = np.asarray(hsv_img, dtype=np.float32)
-    rg_diff = rgb[:, :, 0] - rgb[:, :, 1]
-    yb_diff = 0.5 * (rgb[:, :, 0] + rgb[:, :, 1]) - rgb[:, :, 2]
-
-    blk_hue_stds, blk_sat_means = [], []
-    for r in range(4):
-        for c in range(4):
-            h_blk = hsv_arr[r * 56 : (r + 1) * 56, c * 56 : (c + 1) * 56, 0]
-            s_blk = hsv_arr[r * 56 : (r + 1) * 56, c * 56 : (c + 1) * 56, 1]
-            blk_hue_stds.append(float(h_blk.std()))
-            blk_sat_means.append(float(s_blk.mean()))
-    inter_blk_sat_cv = float(np.std(blk_sat_means) / (np.mean(blk_sat_means) + 1e-6))
-    blk_hue_std_mean = float(np.mean(blk_hue_stds))
-    blk_hue_std_cv = float(np.std(blk_hue_stds) / (np.mean(blk_hue_stds) + 1e-6))
-
-    # 2. Normalisasi kontras skala abu-abu
     gray_raw = np.asarray(resized.convert("L"), dtype=np.float32)
     p2, p98 = np.percentile(gray_raw, [2, 98])
     gray_cs = np.clip((gray_raw - p2) / (p98 - p2 + 1e-6), 0.0, 1.0)
+    gray_med = ndimage.median_filter(gray_cs, size=3)
     gray_norm = (gray_raw - gray_raw.mean()) / (gray_raw.std() + 1e-6)
 
-    # 3. Gradien Sobel multi-skala & Tensor Struktur
-    gx = ndimage.sobel(gray_cs, axis=1)
-    gy = ndimage.sobel(gray_cs, axis=0)
+    floor_med = gray_med[94:, :]
+    floor_sat = hsv[94:, :, 1] / 255.0
+    bg_close = ndimage.grey_closing(floor_med, size=(23, 23))
+    bg_open = ndimage.grey_opening(floor_med, size=(23, 23))
+    black_tophat = np.maximum(0.0, bg_close - floor_med)
+    white_tophat = np.maximum(0.0, floor_med - bg_open)
+    shoe_salience = (
+        0.60 * black_tophat
+        + 0.25 * white_tophat
+        + 0.15 * np.maximum(0.0, floor_sat - np.median(floor_sat))
+    )
+    shoe_salience = ndimage.gaussian_filter(shoe_salience, sigma=1.5)
+
+    bot_sal = shoe_salience[-54:, :]
+    mid_sal = shoe_salience[:-54, :]
+    bot_sal_mean = float(bot_sal.mean())
+    bot_sal_std = float(bot_sal.std())
+    bot_vs_mid_sal = float((bot_sal_mean + 0.005) / (float(mid_sal.mean()) + 0.005))
+
+    sal_th = max(0.08, float(np.mean(shoe_salience) + 0.9 * np.std(shoe_salience)))
+    shoe_mask = shoe_salience > sal_th
+    shoe_mask = ndimage.binary_opening(shoe_mask, structure=np.ones((3, 3)))
+    shoe_mask = ndimage.binary_closing(shoe_mask, structure=np.ones((5, 5)))
+
+    labeled, n_raw = ndimage.label(shoe_mask)
+    valid_blobs, centroids = [], []
+    for bid in range(1, n_raw + 1):
+        by, bx = np.where(labeled == bid)
+        if len(by) >= 20:
+            valid_blobs.append(len(by))
+            centroids.append((float(by.mean()), float(bx.mean())))
+
+    n_islands = len(valid_blobs)
+    tot_shoe_px = float(sum(valid_blobs))
+    largest_island_ratio = float(max(valid_blobs) / (tot_shoe_px + 1e-6)) if n_islands > 0 else 1.0
+
+    if len(centroids) >= 2:
+        pts = np.array(centroids)
+        dmat = np.sqrt(((pts[:, None, :] - pts[None, :, :]) ** 2).sum(axis=2))
+        np.fill_diagonal(dmat, 1e9)
+        nn_dists = dmat.min(axis=1) / 224.0
+        island_nn_mean = float(nn_dists.mean())
+        island_nn_std = float(nn_dists.std())
+    else:
+        island_nn_mean, island_nn_std = 0.0, 0.0
+
+    if shoe_mask.sum() > 25:
+        ys_s, xs_s = np.where(shoe_mask)
+        H_fl, W_fl = shoe_mask.shape
+        box_h = ys_s.max() - ys_s.min() + 1
+        box_w = xs_s.max() - xs_s.min() + 1
+        fl_bbox_area = float(box_h * box_w) / float(H_fl * W_fl)
+        fl_packing = float(shoe_mask.sum() / (box_h * box_w + 1e-6))
+        fl_cy, fl_cx = ys_s.mean(), xs_s.mean()
+        fl_dists = np.sqrt(((ys_s - fl_cy) / H_fl) ** 2 + ((xs_s - fl_cx) / W_fl) ** 2)
+        fl_dist_mean = float(fl_dists.mean())
+        fl_dist_p75 = float(np.percentile(fl_dists, 75))
+        fl_spread_x = float(np.std(xs_s) / W_fl)
+        fl_spread_y = float(np.std(ys_s) / H_fl)
+        cov_s = np.cov(np.vstack([xs_s, ys_s]))
+        ev_s = np.linalg.eigvalsh(cov_s)
+        fl_elongation = float((ev_s[1] - ev_s[0]) / (ev_s[1] + ev_s[0] + 1e-8))
+    else:
+        fl_bbox_area, fl_packing, fl_dist_mean, fl_dist_p75 = 0.0, 1.0, 0.0, 0.0
+        fl_spread_x, fl_spread_y, fl_elongation = 0.0, 0.0, 0.0
+
+    _, bot_islands = ndimage.label(shoe_mask[-50:, :])
+
+    gx = ndimage.sobel(gray_med, axis=1)
+    gy = ndimage.sobel(gray_med, axis=0)
     mag = np.hypot(gx, gy)
     theta = np.mod(np.degrees(np.arctan2(gy, gx)), 180.0)
 
-    gray_smooth = ndimage.gaussian_filter(gray_cs, sigma=1.5)
-    gx_s = ndimage.sobel(gray_smooth, axis=1)
-    gy_s = ndimage.sobel(gray_smooth, axis=0)
-    mag_s = np.hypot(gx_s, gy_s)
-    theta_s = np.mod(np.degrees(np.arctan2(gy_s, gx_s)), 180.0)
-
     bins = np.floor(theta / 10.0).astype(np.int32) % 18
     hist_18 = np.bincount(bins.ravel(), weights=mag.ravel(), minlength=18).astype(np.float32)
-    hist_18 /= (hist_18.sum() + 1e-8)
+    hist_18 /= hist_18.sum() + 1e-8
+    hist_sorted = np.sort(hist_18)[::-1]
+    dom1_share = float(hist_sorted[0])
+    dom2_share = float(hist_sorted[:2].sum())
+    dom3_share = float(hist_sorted[:3].sum())
     orient_entropy = float(-np.sum(hist_18 * np.log2(hist_18 + 1e-12)))
     orient_gini = _gini(hist_18)
-    orient_max = float(hist_18.max())
 
-    bins_s = np.floor(theta_s / 10.0).astype(np.int32) % 18
-    hist_18_s = np.bincount(bins_s.ravel(), weights=mag_s.ravel(), minlength=18).astype(np.float32)
-    hist_18_s /= (hist_18_s.sum() + 1e-8)
-    orient_entropy_s = float(-np.sum(hist_18_s * np.log2(hist_18_s + 1e-12)))
-    orient_gini_s = _gini(hist_18_s)
+    mag_fl = mag[94:, :] * (shoe_salience + 0.02)
+    theta_fl = theta[94:, :]
+    bins_fl = np.floor(theta_fl / 10.0).astype(np.int32) % 18
+    hist_fl = np.bincount(bins_fl.ravel(), weights=mag_fl.ravel(), minlength=18).astype(np.float32)
+    hist_fl /= hist_fl.sum() + 1e-8
+    hist_fl_sorted = np.sort(hist_fl)[::-1]
+    fl_orient_ent = float(-np.sum(hist_fl * np.log2(hist_fl + 1e-12)))
+    fl_orient_gini = _gini(hist_fl)
+    fl_dom2_share = float(hist_fl_sorted[:2].sum())
 
-    ortho_mask = (theta_s < 15) | (theta_s > 165) | ((theta_s > 75) & (theta_s < 105))
-    diag_mask = ((theta_s >= 30) & (theta_s <= 60)) | ((theta_s >= 120) & (theta_s <= 150))
-    ortho_ratio = float(mag_s[ortho_mask].sum() / (mag_s.sum() + 1e-8))
-    diag_ratio = float(mag_s[diag_mask].sum() / (mag_s.sum() + 1e-8))
+    comb_fl = ndimage.zoom(mag[94:, :] * (shoe_salience + 0.05), (64.0 / 130.0, 64.0 / 224.0), order=1)
+    radon_cvs, radon_maxs, radon_ginis = [], [], []
+    for ang in range(0, 180, 10):
+        rot = ndimage.rotate(comb_fl, ang, reshape=False, order=1)[10:54, 10:54]
+        p = np.mean(rot, axis=1)
+        radon_cvs.append(float(p.std() / (p.mean() + 1e-8)))
+        radon_maxs.append(float(p.max() / (p.mean() + 1e-8)))
+        radon_ginis.append(_gini(p))
+    fl_radon_cv_max = max(radon_cvs)
+    fl_radon_aniso = max(radon_cvs) - min(radon_cvs)
+    fl_radon_peak = max(radon_maxs)
+    fl_radon_gini_max = max(radon_ginis)
 
-    def _st_coh(gx_a: np.ndarray, gy_a: np.ndarray) -> float:
-        jxx = float(np.mean(gx_a * gx_a))
-        jyy = float(np.mean(gy_a * gy_a))
-        jxy = float(np.mean(gx_a * gy_a))
-        return float(np.sqrt((jxx - jyy) ** 2 + 4 * jxy * jxy) / (jxx + jyy + 1e-8))
-
-    global_coh = _st_coh(gx_s, gy_s)
-    center_coh = _st_coh(gx[45:179, 45:179], gy[45:179, 45:179])
-
-    blk_cohs, blk_eds, blk_eds_s = [], [], []
-    for r in range(4):
-        for c in range(4):
-            sl_r, sl_c = slice(r * 56, (r + 1) * 56), slice(c * 56, (c + 1) * 56)
-            blk_cohs.append(_st_coh(gx_s[sl_r, sl_c], gy_s[sl_r, sl_c]))
-            blk_eds.append(float(mag[sl_r, sl_c].mean()))
-            blk_eds_s.append(float(mag_s[sl_r, sl_c].mean()))
-    blk_cohs = np.array(blk_cohs)
-    blk_eds = np.array(blk_eds)
-    blk_eds_s = np.array(blk_eds_s)
-
+    blk_eds = np.array([
+        float(mag[r * 56 : (r + 1) * 56, c * 56 : (c + 1) * 56].mean())
+        for r in range(4)
+        for c in range(4)
+    ])
     ed_prob = blk_eds / (blk_eds.sum() + 1e-8)
     spatial_edge_entropy = float(-np.sum(ed_prob * np.log2(ed_prob + 1e-12)))
     ed_cv = float(blk_eds.std() / (blk_eds.mean() + 1e-8))
-    ed_s_cv = float(blk_eds_s.std() / (blk_eds_s.mean() + 1e-8))
     ed_gini = _gini(blk_eds)
 
     fine_eds = np.array([
@@ -243,97 +338,81 @@ def extract_image_features(image: Image.Image) -> dict[str, float | int]:
     fine_cv = float(fine_eds.std() / (fine_eds.mean() + 1e-8))
     fine_gini = _gini(fine_eds)
 
-    # 4. Spektrum Frekuensi 2D FFT
-    fft_mag = np.abs(np.fft.fftshift(np.fft.fft2(gray_norm)))
-    fft_pow = fft_mag ** 2
-    yy, xx = np.ogrid[:224, :224]
-    dy_f, dx_f = yy - 112, xx - 112
-    dist = np.sqrt(dy_f ** 2 + dx_f ** 2)
-    ang_f = np.mod(np.degrees(np.arctan2(dy_f, dx_f)), 180.0)
-
-    ac_mask = dist > 2
-    tot_ac = float(fft_pow[ac_mask].sum() + 1e-8)
-    bands = [(2, 8), (8, 16), (16, 32), (32, 56), (56, 84), (84, 112)]
-    band_ratios = [float(fft_pow[(dist > r1) & (dist <= r2)].sum() / tot_ac) for r1, r2 in bands]
-
-    ang_mask = (dist > 5) & (dist <= 70)
-    ang_bins = np.floor(ang_f[ang_mask] / 10.0).astype(np.int32) % 18
-    fft_ang_hist = np.bincount(ang_bins, weights=fft_pow[ang_mask], minlength=18).astype(np.float32)
-    fft_ang_hist /= (fft_ang_hist.sum() + 1e-8)
-    fft_ang_entropy = float(-np.sum(fft_ang_hist * np.log2(fft_ang_hist + 1e-12)))
-    fft_ang_gini = _gini(fft_ang_hist)
-    fft_ang_max = float(fft_ang_hist.max())
-
-    # 5. Profil Proyeksi, Radon Rotated Alignment, & Simetri
-    row_proj = np.mean(mag, axis=1)
-    col_proj = np.mean(mag, axis=0)
-    row_proj_cv = float(row_proj.std() / (row_proj.mean() + 1e-8))
-    col_proj_cv = float(col_proj.std() / (col_proj.mean() + 1e-8))
-
-    mag_small = ndimage.zoom(mag, 64.0 / 224.0, order=1)
-    proj_cvs, proj_peaks = [], []
-    for ang in range(0, 180, 15):
-        rot = ndimage.rotate(mag_small, ang, reshape=False, order=1)
-        c_roi = rot[12:52, 12:52]
-        p = np.mean(c_roi, axis=1)
-        proj_cvs.append(float(p.std() / (p.mean() + 1e-8)))
-        proj_peaks.append(float(p.max() / (p.mean() + 1e-8)))
+    thresh_g = np.mean(mag) + np.std(mag)
+    fg_g = mag > thresh_g
+    fg_ratio = float(np.mean(fg_g))
+    if fg_g.sum() > 20:
+        ys, xs = np.where(fg_g)
+        fg_spread_x = float(np.std(xs) / 224.0)
+        fg_spread_y = float(np.std(ys) / 224.0)
+        fg_spread_diag = float(np.hypot(fg_spread_x, fg_spread_y))
+        dists_g = np.sqrt((ys - ys.mean()) ** 2 + (xs - xs.mean()) ** 2) / 224.0
+        fg_dist_mean = float(dists_g.mean())
+        fg_dist_p75 = float(np.percentile(dists_g, 75))
+    else:
+        fg_spread_x, fg_spread_y, fg_spread_diag, fg_dist_mean, fg_dist_p75 = 0.0, 0.0, 0.0, 0.0, 0.0
 
     mag_norm = mag / (mag.mean() + 1e-8)
     lr_edge_sym = float(np.mean(np.abs(mag_norm - np.fliplr(mag_norm))))
     tb_edge_sym = float(np.mean(np.abs(mag_norm - np.flipud(mag_norm))))
-    c_mag = mag[45:179, 45:179]
-    c_norm = c_mag / (c_mag.mean() + 1e-8)
-    center_lr_sym = float(np.mean(np.abs(c_norm - np.fliplr(c_norm))))
-
-    lr_gray_corr = float(np.corrcoef(gray_norm.ravel(), np.fliplr(gray_norm).ravel())[0, 1])
     tb_gray_corr = float(np.corrcoef(gray_norm.ravel(), np.flipud(gray_norm).ravel())[0, 1])
-
     center_mag = mag[56:168, 56:168].mean()
     border_mag = (mag.sum() - mag[56:168, 56:168].sum()) / (224 * 224 - 112 * 112)
     center_border_ratio = float(center_mag / (border_mag + 1e-8))
-    top_bot_ratio = float(mag[:112, :].mean() / (mag[112:, :].mean() + 1e-8))
+    yy, xx = np.ogrid[:224, :224]
+    dist_c = np.sqrt((yy - 112) ** 2 + (xx - 112) ** 2)
+    inner_outer_ratio = float(mag[dist_c <= 62].mean() / (mag[(dist_c > 62) & (dist_c <= 112)].mean() + 1e-8))
 
-    r_norm = dist / 112.0
-    inner_edge = float(mag[r_norm <= 0.55].mean())
-    outer_edge = float(mag[(r_norm > 0.55) & (r_norm <= 1.0)].mean())
-    inner_outer_ratio = float(inner_edge / (outer_edge + 1e-8))
+    fft_pow = np.abs(np.fft.fftshift(np.fft.fft2(gray_norm))) ** 2
+    tot_ac = float(fft_pow[dist_c > 2].sum() + 1e-8)
+    bands = [(2, 8), (8, 16), (16, 32), (32, 56), (56, 84), (84, 112)]
+    fft_bands = [float(fft_pow[(dist_c > r1) & (dist_c <= r2)].sum() / tot_ac) for r1, r2 in bands]
+    ang_f = np.mod(np.degrees(np.arctan2(yy - 112, xx - 112)), 180.0)
+    ang_mask = (dist_c > 5) & (dist_c <= 70)
+    fft_ang_hist = np.bincount(
+        np.floor(ang_f[ang_mask] / 10.0).astype(int) % 18,
+        weights=fft_pow[ang_mask],
+        minlength=18,
+    ).astype(np.float32)
+    fft_ang_hist /= fft_ang_hist.sum() + 1e-8
+    fft_ang_entropy = float(-np.sum(fft_ang_hist * np.log2(fft_ang_hist + 1e-12)))
+    fft_ang_gini = _gini(fft_ang_hist)
+    fft_ang_top2 = float(np.sort(fft_ang_hist)[-2:].sum())
 
-    # 6. Geometri & Sebaran Objek Foreground
-    thresh = np.mean(mag) + np.std(mag)
-    fg_mask = mag > thresh
-    fg_ratio = float(np.mean(fg_mask))
-    if np.sum(fg_mask) > 20:
-        ys, xs = np.where(fg_mask)
-        fg_spread_x = float(np.std(xs) / 224.0)
-        fg_spread_y = float(np.std(ys) / 224.0)
-        fg_spread_diag = float(np.hypot(fg_spread_x, fg_spread_y))
-        cy, cx = ys.mean(), xs.mean()
-        dists = np.sqrt((ys - cy) ** 2 + (xs - cx) ** 2) / 224.0
-        fg_dist_mean = float(dists.mean())
-        fg_dist_p75 = float(np.percentile(dists, 75))
-        fg_dist_iqr = float(np.percentile(dists, 75) - np.percentile(dists, 25))
-        cov = np.cov(np.vstack([xs, ys]))
-        eigvals = np.linalg.eigvalsh(cov)
-        fg_elongation = float((eigvals[1] - eigvals[0]) / (eigvals[1] + eigvals[0] + 1e-8))
-        _, n_comp = ndimage.label(ndimage.binary_closing(fg_mask, structure=np.ones((3, 3))))
-    else:
-        fg_spread_x, fg_spread_y, fg_spread_diag = 0.0, 0.0, 0.0
-        fg_dist_mean, fg_dist_p75, fg_dist_iqr, fg_elongation, n_comp = 0.0, 0.0, 0.0, 0.0, 0
+    img_160 = image_oriented.resize((160, 160), Image.Resampling.BILINEAR)
+    g160 = np.asarray(img_160.convert("L"), dtype=np.float32) / 255.0
+    lm = ndimage.gaussian_filter(g160, sigma=8.0)
+    lcn = (g160 - lm) / np.maximum(np.sqrt(ndimage.gaussian_filter((g160 - lm) ** 2, sigma=8.0) + 1e-4), 0.03)
+    lcn_fl = lcn[48:, :]
 
-    # 7. Tekstur LBP & GLCM
-    glcm_feats = _compute_glcm_features((gray_cs * 255).astype(np.uint8), levels=16)
-    g_q = (gray_cs[1:-1, 1:-1] * 255).astype(np.float32)
-    offsets = [(-1, -1), (-1, 0), (-1, 1), (0, 1), (1, 1), (1, 0), (1, -1), (0, -1)]
-    lbp = np.zeros_like(g_q, dtype=np.uint8)
-    for bit, (dy, dx) in enumerate(offsets):
-        nb = (gray_cs[1 + dy : 223 + dy, 1 + dx : 223 + dx] * 255) >= g_q
-        lbp |= (nb.astype(np.uint8) << bit)
-    lbp_rot = np.right_shift(lbp, 1) | ((lbp & 1) << 7)
-    transitions = np.unpackbits((lbp ^ lbp_rot)[:, :, None], axis=2).sum(axis=2)
-    bit_ones = np.unpackbits(lbp[:, :, None], axis=2).sum(axis=2).astype(int)
-    lbp_uniform = float(np.mean(transitions <= 2))
-    lbp_edge_ratio = float(np.mean((transitions <= 2) & (bit_ones >= 3) & (bit_ones <= 5)))
+    gabor_feats = {}
+    for s_idx, sigma in enumerate([2.5, 5.5], start=1):
+        U1 = np.stack(
+            [np.abs(signal.fftconvolve(lcn_fl, kern, mode="same")) for sv, _, kern in GABOR_COMPLEX if sv == sigma],
+            axis=0,
+        )
+        oe = U1.mean(axis=(1, 2))
+        oe /= oe.sum() + 1e-8
+        gabor_feats[f"gab_ent_S{s_idx}"] = round(float(-np.sum(oe * np.log2(oe + 1e-12))), 6)
+        gabor_feats[f"gab_top2_S{s_idx}"] = round(float(np.sort(oe)[-2:].sum()), 6)
+
+        U1_p = U1[:, :112, :160].reshape(6, 7, 16, 10, 16).mean(axis=(2, 4))
+        ptot = U1_p.sum(axis=0) + 1e-8
+        act = ptot > np.median(ptot)
+        unorm = U1_p / (np.linalg.norm(U1_p, axis=0, keepdims=True) + 1e-8)
+        hsim = np.sum(unorm[:, :, :-1] * unorm[:, :, 1:], axis=0)
+        vsim = np.sum(unorm[:, :-1, :] * unorm[:, 1:, :], axis=0)
+        act_h = act[:, :-1] & act[:, 1:]
+        act_v = act[:-1, :] & act[1:, :]
+        gabor_feats[f"gab_nh_sim_S{s_idx}"] = round(float(hsim[act_h].mean()) if act_h.any() else 0.5, 6)
+        gabor_feats[f"gab_nv_sim_S{s_idx}"] = round(float(vsim[act_v].mean()) if act_v.any() else 0.5, 6)
+        gabor_feats[f"gab_sp_gini_S{s_idx}"] = round(_gini(ptot), 6)
+
+    coeffs = pywt.wavedec2(lcn_fl, wavelet="db2", level=3)
+    for l_idx, (cH, cV, cD) in enumerate(coeffs[1:], start=1):
+        eH, eV, eD = float(np.mean(cH ** 2)), float(np.mean(cV ** 2)), float(np.mean(cD ** 2))
+        gabor_feats[f"dwt_ener_L{l_idx}"] = round(float(np.log1p(eH + eV + eD)), 6)
+        gabor_feats[f"dwt_aniso_L{l_idx}"] = round(float(abs(eH - eV) / (eH + eV + 1e-8)), 6)
 
     features: dict[str, float | int] = {
         "width": w_orig,
@@ -353,63 +432,72 @@ def extract_image_features(image: Image.Image) -> dict[str, float | int]:
         "sat_std": round(float(s_s), 4),
         "mean_val": round(float(v_m), 4),
         "val_std": round(float(v_s), 4),
-        "rg_std": round(float(rg_diff.std()), 4),
-        "yb_std": round(float(yb_diff.std()), 4),
-        "inter_blk_sat_cv": round(inter_blk_sat_cv, 6),
-        "blk_hue_std_mean": round(blk_hue_std_mean, 6),
-        "blk_hue_std_cv": round(blk_hue_std_cv, 6),
+        "rg_std": round(rg_std, 4),
+        "yb_std": round(yb_std, 4),
+        "bot_sal_mean": round(bot_sal_mean, 6),
+        "bot_sal_std": round(bot_sal_std, 6),
+        "bot_vs_mid_sal": round(bot_vs_mid_sal, 6),
+        "n_islands": int(n_islands),
+        "bot_islands": int(bot_islands),
+        "largest_island_ratio": round(largest_island_ratio, 6),
+        "island_nn_mean": round(island_nn_mean, 6),
+        "island_nn_std": round(island_nn_std, 6),
+        "fl_bbox_area": round(fl_bbox_area, 6),
+        "fl_packing": round(fl_packing, 6),
+        "fl_dist_mean": round(fl_dist_mean, 6),
+        "fl_dist_p75": round(fl_dist_p75, 6),
+        "fl_spread_x": round(fl_spread_x, 6),
+        "fl_spread_y": round(fl_spread_y, 6),
+        "fl_elongation": round(fl_elongation, 6),
+        "dom1_share": round(dom1_share, 6),
+        "dom2_share": round(dom2_share, 6),
+        "dom3_share": round(dom3_share, 6),
         "orient_entropy": round(orient_entropy, 6),
         "orient_gini": round(orient_gini, 6),
-        "orient_max": round(orient_max, 6),
-        "orient_entropy_s": round(orient_entropy_s, 6),
-        "orient_gini_s": round(orient_gini_s, 6),
-        "ortho_ratio": round(ortho_ratio, 6),
-        "diag_ratio": round(diag_ratio, 6),
-        "ortho_diag_ratio": round(float(ortho_ratio / (diag_ratio + 1e-6)), 6),
-        "global_coh": round(global_coh, 6),
-        "blk_coh_mean": round(float(blk_cohs.mean()), 6),
-        "blk_coh_std": round(float(blk_cohs.std()), 6),
-        "center_coh": round(center_coh, 6),
+        "fl_orient_ent": round(fl_orient_ent, 6),
+        "fl_orient_gini": round(fl_orient_gini, 6),
+        "fl_dom2_share": round(fl_dom2_share, 6),
+        "fl_radon_cv_max": round(fl_radon_cv_max, 6),
+        "fl_radon_aniso": round(fl_radon_aniso, 6),
+        "fl_radon_peak": round(fl_radon_peak, 6),
+        "fl_radon_gini_max": round(fl_radon_gini_max, 6),
         "spatial_edge_entropy": round(spatial_edge_entropy, 6),
         "ed_cv": round(ed_cv, 6),
-        "ed_s_cv": round(ed_s_cv, 6),
         "ed_gini": round(ed_gini, 6),
         "fine_entropy": round(fine_entropy, 6),
         "fine_cv": round(fine_cv, 6),
         "fine_gini": round(fine_gini, 6),
-        "fft_ang_entropy": round(fft_ang_entropy, 6),
-        "fft_ang_gini": round(fft_ang_gini, 6),
-        "fft_ang_max": round(fft_ang_max, 6),
-        "row_proj_cv": round(row_proj_cv, 6),
-        "col_proj_cv": round(col_proj_cv, 6),
-        "max_proj_cv": round(max(row_proj_cv, col_proj_cv), 6),
-        "proj_aniso": round(abs(row_proj_cv - col_proj_cv), 6),
-        "row_proj_gini": round(_gini(row_proj), 6),
-        "col_proj_gini": round(_gini(col_proj), 6),
-        "radon_cv_max": round(max(proj_cvs), 6),
-        "radon_aniso": round(max(proj_cvs) - min(proj_cvs), 6),
-        "radon_peak_max": round(max(proj_peaks), 6),
-        "lr_edge_sym": round(lr_edge_sym, 6),
-        "tb_edge_sym": round(tb_edge_sym, 6),
-        "center_lr_sym": round(center_lr_sym, 6),
-        "lr_gray_corr": round(0.0 if np.isnan(lr_gray_corr) else lr_gray_corr, 6),
-        "tb_gray_corr": round(0.0 if np.isnan(tb_gray_corr) else tb_gray_corr, 6),
-        "center_border_ratio": round(center_border_ratio, 6),
-        "top_bot_ratio": round(top_bot_ratio, 6),
-        "inner_outer_ratio": round(inner_outer_ratio, 6),
         "fg_ratio": round(fg_ratio, 6),
         "fg_spread_x": round(fg_spread_x, 6),
         "fg_spread_y": round(fg_spread_y, 6),
         "fg_spread_diag": round(fg_spread_diag, 6),
         "fg_dist_mean": round(fg_dist_mean, 6),
         "fg_dist_p75": round(fg_dist_p75, 6),
-        "fg_dist_iqr": round(fg_dist_iqr, 6),
-        "fg_elongation": round(fg_elongation, 6),
-        "n_comp": int(n_comp),
-        "lbp_uniform": round(lbp_uniform, 6),
-        "lbp_edge_ratio": round(lbp_edge_ratio, 6),
-        **glcm_feats,
+        "lr_edge_sym": round(lr_edge_sym, 6),
+        "tb_edge_sym": round(tb_edge_sym, 6),
+        "tb_gray_corr": round(0.0 if np.isnan(tb_gray_corr) else tb_gray_corr, 6),
+        "center_border_ratio": round(center_border_ratio, 6),
+        "inner_outer_ratio": round(inner_outer_ratio, 6),
+        "fft_ang_entropy": round(fft_ang_entropy, 6),
+        "fft_ang_gini": round(fft_ang_gini, 6),
+        "fft_ang_top2": round(fft_ang_top2, 6),
+        **gabor_feats,
     }
-    for idx, br in enumerate(band_ratios):
-        features[f"fft_band_{idx}"] = round(br, 6)
+    for idx, bval in enumerate(fft_bands):
+        features[f"fft_band_{idx}"] = round(bval, 6)
+    return features
+
+
+def extract_image_features(image: Image.Image) -> dict[str, float | int]:
+    """
+    Mengekstrak representasi hibrida 3.791 fitur:
+    79 Fitur Klasik Invarian + 1.152 Frozen MobileNetV3-Small + 2.560 Frozen EfficientNet-B0.
+    """
+    image_oriented = ImageOps.exif_transpose(image).convert("RGB")
+    features = extract_classical_only(image_oriented)
+    deep_vec = _extract_deep_embedding_single(image_oriented)
+
+    deep_names = DEEP_MNV3_COLUMNS + DEEP_EFFB0_COLUMNS
+    for col_name, val in zip(deep_names, deep_vec):
+        features[col_name] = float(val)
     return features

@@ -15,12 +15,12 @@ Selama ini, pemeriksaan kondisi alas kaki dilakukan **secara manual** melalui pa
 2. **Inefisiensi Tenaga Kerja:** Petugas harus berulang kali berkeliling hanya untuk memeriksa kondisi area yang mungkin masih rapi.
 3. **Subjektivitas Standar:** Penilaian "rapi" atau "berantakan" bergantung pada persepsi masing-masing petugas tanpa ukuran kuantitatif yang konsisten.
 
-Dengan memanfaatkan **Computer Vision** dan **Machine Learning**, sistem dapat mengevaluasi citra visual dari kamera atau unggahan foto secara otomatis, cepat, dan objektif.
+Dengan memanfaatkan **Hybrid Computer Vision** dan **Machine Learning**, sistem dapat mengevaluasi citra visual dari kamera pengawas maupun unggahan foto secara otomatis, cepat, dan objektif.
 
 ---
 
 ### 2. Tujuan Bisnis (*Business Objectives*)
-1. **Otomasi Deteksi Kerapian:** Membangun sistem klasifikasi citra otomatis untuk membedakan status alas kaki **`Rapi`** dan **`Berantakan`**.
+1. **Otomasi Deteksi Kerapian:** Membangun sistem klasifikasi citra otomatis untuk membedakan status alas kaki **`Rapi`** dan **`Berantakan`** dengan keandalan lintas lokasi/ruangan baru.
 2. **Optimalisasi Tugas Petugas Operasional (*On-Demand Alert*):** Mengalihkan inspeksi keliling rutin menjadi sistem peringatan berbasis kondisi aktual (*hanya bertindak saat status terdeteksi Berantakan*).
 3. **Standarisasi Keteraturan Lingkungan:** Mendukung tata kelola fasilitas publik agar selalu tertib, higienis, dan aman dilalui.
 
@@ -28,62 +28,70 @@ Dengan memanfaatkan **Computer Vision** dan **Machine Learning**, sistem dapat m
 
 ### 3. Sasaran Teknis Sains Data (*Data Science Objectives*)
 
-#### A. Definisi 2 Kelas Target & Lokasi Dataset Terkini
-Seluruh citra dikelola secara terpusat di dalam folder **`src/10-project_citra/2-data_understanding/data/`** yang terbagi ke dalam dua direktori kelas:
+#### A. Definisi 2 Kelas Target & Lokasi Dataset Terpusat
+Seluruh citra dikelola secara terpusat di dalam folder **`src/10-project_citra/2-data_understanding/data/`** (setelah pemindahan dari luar tahap ke dalam struktur `2-data_understanding`) yang terbagi ke dalam dua direktori kelas:
 * **Kelas 1 — `RAPI`:** Alas kaki tertata sejajar, berpasangan teratur, atau tersusun rapi di dalam rak/kompartemen.
 * **Kelas 0 — `BERANTAKAN`:** Alas kaki berserakan di lantai, posisinya saling bersilangan, bertumpuk acak, atau keluar dari area tertib.
 
-#### B. Evolusi Ilmiah Model: Menghilangkan *Overfitting* & Meningkatkan Generalisasi
-Melalui iterasi metodologi sains data yang ketat (**0% *Data Leakage* / tanpa menyuntik data uji**), sistem mengalami 3 fase peningkatan terukur:
-1. **Baseline Awal (`LogisticRegression` + RGB/HOG statis):** Mengalami bias warna lantai tiap kelompok dan artefak padding abu-abu $\rightarrow$ **Test Acc 60,0% (Macro-F1: 52,4%)**.
-2. **Iterasi Fitur Visual Tanpa Regularisasi Ketat (`LGBMClassifier` + 65 fitur):** Meningkatkan Test Acc ke **66,7% (Macro-F1: 66,5%)**, namun mengalami *overfitting* karena pohon keputusan menghafal **100,0%** data latih (*Train-Test Gap = 33,3%*).
-3. **Pipeline Final Anti-Overfitting (`PowerTransformer + PCA(10) + LogisticRegression(C=0.1)` pada 75 Fitur):**
-   * **Ekstraksi 75 Fitur Visual Invarian Lantai & Pencahayaan:** Menggabungkan keragaman warna klasik (Std RGB/HSV), koherensi tensor struktur, Radon *rotated alignment* (tahan rotasi), spektrum 2D FFT (radial & angular), kesimetrian pusat/global, sebaran geometri objek *foreground* (`fg_dist_p75`, `fg_spread_diag`, `fg_elongation`), serta tekstur lokal LBP & GLCM. *(Nilai Mean RGB klasik tetap disimpan di `fitur_warna_klasik.csv` pada Tahap 2 untuk audit deskriptif).*
-   * **Transformasi Non-Linier & Reduksi Dimensi Anti-Overfitting:** `PowerTransformer` (Yeo-Johnson) menormalkan fitur yang miring (*skewed*), lalu **PCA (10 komponen utama)** membuang variansi noise sisa dan multikolinearitas, sebelum dimodelkan oleh `LogisticRegression` dengan penalti L2 kuat (`C=0.1`).
-   * **Hasil Terverifikasi & Bebas Overfitting:** **Train Acc = 85,0%**, **5-Fold CV Acc = 77,1% (Macro-F1: 74,3%, Gap hanya 7,5%)**, serta **Unseen Test Acc = 70,0% (Macro-F1: 68,3%, ROC-AUC: 0,733)** pada `Kelompok 2`.
+#### B. Evolusi Ilmiah Model: Menghilangkan *Overfitting* & Melampaui Batas Fitur Klasik Murni
+Melalui iterasi metodologi sains data yang ketat (**0% *Data Leakage* / tanpa menyuntik data uji**), sistem mengalami 4 fase peningkatan terukur:
+1. **Fase 1 — Baseline Awal (`LogisticRegression` + RGB/HOG statis):** Terdistorsi bias warna lantai tiap kelompok dan artefak padding abu-abu $\rightarrow$ **Test Acc `60,00%` (Macro-F1: `52,38%`)**.
+2. **Fase 2 — Pohon Keputusan Tanpa Regularisasi Ketat (`LGBMClassifier` + 65 fitur):** Meningkatkan Test Acc ke **`66,67%`**, tetapi menghafal **100,0%** data latih dengan *Train-Test Gap* lebar (**`33,33%`**).
+3. **Fase 3 — Fitur Klasik Murni Anti-Overfitting (`PowerTransformer + PCA(10) + LogisticRegression` pada 75 fitur):** Menurunkan *Train-Val Gap* menjadi `7,50%` dan menaikkan Test Acc ke **`70,00%` (Macro-F1: `68,27%`, ROC-AUC: `0,7333`)**, namun terbentur batas representasi global karena 40% area atas foto lorong didominasi pintu/dinding/jendela serta garis nat keramik lantai kosong menipu detektor gradien biasa.
+4. **Fase 4 — Arsitektur Hibrida Optimal (`Shrinkage_LDA` pada 3.791 Fitur Hibrida + *Block-Balanced Scaling* + *Mirror TTA*):**
+   * **79 Fitur Klasik Invarian Zona Lantai & Sudut Kamera (Bobot Blok `0,35`):** Menggabungkan keragaman warna klasik (Std RGB/HSV & oponen), deteksi gumpalan alas kaki berbasis **Morphological Black/White Top-Hat Zona Lantai ($y=42\%..100\%$)** dengan penyaring median $3\times 3$ peredam nat keramik (`fl_dist_mean` $F=60,34$, `fl_dist_p75` $F=52,99$), orientasi terurut & Radon zona lantai tahan perspektif diagonal, spektrum 2D FFT, konsistensi arah *Gabor Bank* berbasis *Local Contrast Normalization (LCN)*, serta dekomposisi Wavelet 2D (`db2` 3-level). *(Nilai Mean RGB klasik tetap diekspor ke `2-data_understanding/fitur_warna_klasik.csv` untuk eksplorasi deskriptif).*
+   * **3.712 Frozen Pretrained Multi-View Deep Embeddings (Bobot Blok `0,65`):** Mengekstrak fitur semantik bentuk alas kaki dan struktur rak dari dua arsitektur ringan terlatih (**`MobileNetV3-Small`** dan **`EfficientNet-B0`**) pada **2 sudut pandang per citra** (*Full Image* $224\times 224$ + *Lower-72% Floor/Rack Crop* $224\times 224$). Seluruh bobot jaringan saraf **dibekukan 100% (*0 trainable CNN weights*)** sehingga tidak dapat menghafal dataset kecil.
+   * **Klasifikasi Diskriminan Terregularisasi Kuat (`Shrinkage_LDA` pada Subruang *Thin-SVD* `PCA()`, `shrinkage=0.50`) + *Mirror TTA*:** Proyeksi ortogonal ke subruang penuh data latih diikuti penyusutan matriks kovariansi sebesar `0,50` menghasilkan batas keputusan linier berdimensi tinggi yang ringan (`7,1 MB`), cepat dilatih, dan sangat stabil lintas kelompok, diperkuat rata-rata probabilitas citra asli dan cerminan horizontalnya (*Test-Time Augmentation*).
+   * **Hasil Terverifikasi & Melampaui Sasaran Macro-F1:**
+     - **5-Fold `StratifiedGroupKFold` Validation:** **Acc = `93,35%`**, **Macro-F1 = `92,41%`**, **`Train-Val Gap = 6,65%`** ($\le 10\%$).
+     - **6-Fold `LeaveOneGroupOut` (LOGO) Validation:** **Acc = `93,33%`** (`112/120` citra benar lintas kelompok), **Macro-F1 = `93,29%`**.
+     - **Unseen Test Set (`Kelompok 2`, 30 citra):** **Test Acc = `83,33%` (`25/30` benar)**, **Test Macro-F1 = `83,31%`** *(melampaui target $\ge 83,00\%$!)*, **Weighted-F1 = `83,31%`**, dan **ROC-AUC = `0,9378`**.
 
-#### C. Kriteria & Target Keberhasilan
-* **Keseimbangan Train-Val-Test (Anti-Overfitting):** Menjaga *Train-Val Gap* $\le 10\%$ sehingga model tidak sekadar menghafal data latih.
-* **Target Jangka Panjang (*Strategic Benchmark*):** Akurasi $\ge 85,00\%$ dan Macro-F1 $\ge 83,00\%$ (sebagai tolok ukur pengembangan lanjutan ketika dataset diperluas $>500$ citra lintas lokasi menggunakan *Deep Learning / CNN*).
-* **Latensi Inferensi Produksi:** $< 100	ext{ ms}$ hingga ~250 ms pada CPU standar.
+#### C. Kriteria & Evaluasi Keberhasilan Proyek
+* **Kontrol *Overfitting* Lintas Kelompok:** *Train-Val Gap* pada validasi kelompok terjaga ketat $\le 10\%$ (**tercapai: `6,65%`**).
+* **Sasaran Kualitas Klasifikasi pada Kelompok Baru (*Unseen Group*):**
+  * **Macro-F1 & Weighted-F1 $\ge 83,00\%$:** **TERCAPAI (`83,31%`)**, membuktikan keseimbangan presisi dan sensitivitas pada kedua kelas (`F1 Berantakan = 83,87%`, `F1 Rapi = 82,76%`).
+  * **Akurasi Strategis $\ge 85,00\%$:** Tercapai **`83,33%`** (`25/30` citra benar; hanya selisih setengah citra / 1 sampel dari ambang `86,67% = 26/30` pada ukuran uji $N=30$, dilaporkan apa adanya secara jujur tanpa manipulasi data uji).
+* **Daya Pisah Probabilitas (ROC-AUC):** **TERCAPAI SANGAT TINGGI (`0,9378`)**.
+* **Latensi Inferensi Produksi CPU:** $\approx 1,0 - 1,5\text{ detik}$ per citra resolusi tinggi 12 MP (sudah mencakup decoding EXIF, ekstraksi multi-view 2 CNN beku + 79 fitur klasik + *Mirror TTA* di CPU standar, bekerja 100% *offline*).
 
 ---
 
 ### 4. Alur Pengolahan 6 Tahapan Metodologi CRISP-DM
 
 ```
-[1. Business Understanding] ──► Perumusan masalah, 2 kelas (RAPI/BERANTAKAN), & arsitektur anti-overfitting
+[1. Business Understanding] ──► Perumusan masalah, definisi 2 kelas, & strategi hibrida anti-overfitting
            │
            ▼
-[2. Data Understanding]     ──► Audit 153 file di 2-data_understanding/data/, ekspor fitur_warna_klasik.csv
+[2. Data Understanding]     ──► Audit 153 citra di 2-data_understanding/data/, ekspor fitur_warna_klasik.csv
            │
            ▼
-[3. Data Preparation]       ──► Deduplikasi hash (150 unik), koreksi label, ekstraksi 75 fitur, & Group Split
-           │
+[3. Data Preparation]       ──► Deduplikasi SHA-256 (150 unik), 4 koreksi label, ekstraksi 3.791 fitur hibrida
+           │                    (79 klasik zona lantai + 3.712 frozen multi-view CNN), & Group Split
            ▼
-[4. Modeling]               ──► Komparasi 8 model terregularisasi pada 5-Fold StratifiedGroupKFold
-           │                    dengan PowerTransformer + Augmentasi Horizontal khusus Fold Latih
+[4. Modeling]               ──► Komparasi 8 model terregularisasi pada 5-Fold StratifiedGroupKFold & 6-Fold LOGO
+           │                    dengan ColumnTransformer Block-Scaler + Augmentasi Flip + Mirror TTA
            ▼
-[5. Evaluation]             ──► Pengujian objektif pada Kelompok 2 (30 citra unseen): Accuracy, Macro-F1, Gap
-           │
+[5. Evaluation]             ──► Pengujian jujur pada Kelompok 2 (30 citra unseen): Acc 83,33%, Macro-F1 83,31%,
+           │                    ROC-AUC 0,9378, Confusion Matrix, & Analisis Kontribusi Blok/Fitur
            ▼
-[6. Deployment]             ──► Microservice FastAPI (Port 8016), Web Dashboard Interaktif, & Docker Container
+[6. Deployment]             ──► Microservice FastAPI v2.0 (Port 8016) dengan Mirror TTA, Web UI, & Docker
 ```
 
 | Tahapan CRISP-DM | Direktori & Berkas Utama | Rincian Aktivitas & Luaran Terverifikasi |
 | :--- | :--- | :--- |
-| **1. Business Understanding** | `1-business_understanding/1-business.md` & `1-business.ipynb` | Penetapan sasaran bisnis, justifikasi pemindahan data, strategi anti-overfitting, dan kriteria evaluasi jujur. |
-| **2. Data Understanding** | `2-data_understanding/1-data_understanding.ipynb` | Memuat 153 citra (14 folder kelompok) dari `2-data_understanding/data/`, visualisasi sampel, dan ekspor `fitur_warna_klasik.csv`. |
-| **3. Data Preparation** | `3-data_preparation/1-data_preparation.ipynb` | Koreksi orientasi EXIF, resize $224 \times 224$ bebas padding abu-abu, deduplikasi ke 150 citra unik, ekstraksi 75 fitur visual + augmentasi flip latih, dan pemisahan Kelompok 2 sebagai Test Set. |
-| **4. Modeling** | `4-modeling/1-modeling.ipynb` | Komparasi 8 model terregularisasi pada *5-Fold StratifiedGroupKFold*; `PowerTransformer` & augmentasi di-fit murni di dalam fold latih; memantau `train_val_gap`. |
-| **5. Evaluation** | `5-evaluation/1-evaluation.ipynb` | Evaluasi objektif pada 30 citra uji Kelompok 2, audit `Train Acc` vs `Test Acc` (*Gap 15,0%*), *Confusion Matrix*, kurva ROC-AUC, dan *Feature Importance*. |
-| **6. Deployment** | `6-deployment/1-deployment.ipynb` & `app.py` | Layanan REST API FastAPI pada **Port `8016`** (`/api/v1/predict`, `/health`), antarmuka web unggah foto, dan kontainerisasi Docker. |
+| **1. Business Understanding** | `1-business_understanding/1-business.md` & `1-business.ipynb` | Perumusan konteks bisnis, justifikasi pemindahan data ke Tahap 2, evolusi 4 fase peningkatan ilmiah, dan evaluasi jujur terhadap target. |
+| **2. Data Understanding** | `2-data_understanding/1-data_understanding.ipynb` | Eksplorasi 153 berkas citra dari `2-data_understanding/data/`, audit 4 koreksi label, analisis resolusi, dan ekspor `fitur_warna_klasik.csv`. |
+| **3. Data Preparation** | `3-data_preparation/1-data_preparation.ipynb` | Koreksi orientasi EXIF, deduplikasi ke 150 citra unik, ekstraksi 3.791 fitur hibrida (`79 klasik + 3.712 frozen multi-view`), uji ANOVA F-Score (`fl_dist_mean` $F=60,34$), dan isolasi `Kelompok 2` sebagai *Unseen Test Set*. |
+| **4. Modeling** | `4-modeling/1-modeling.ipynb` | Pelatihan 8 kandidat model di atas `ColumnTransformer` dua blok; validasi silang ganda (*5-Fold StratifiedGroupKFold* `93,35%` & *6-Fold LOGO* `93,33%`); pemilihan `Shrinkage_LDA` (*Train-Val Gap* `6,65%`). |
+| **5. Evaluation** | `5-evaluation/1-evaluation.ipynb` | Pengujian dengan *Mirror TTA* pada 30 citra `Kelompok 2` (**Acc `83,33%`**, **Macro-F1 `83,31%`**, **ROC-AUC `0,9378`**), *Confusion Matrix*, kurva ROC, serta kontribusi blok fitur & Top-12 fitur klasik. |
+| **6. Deployment** | `6-deployment/1-deployment.ipynb` & `app.py` | Layanan REST API FastAPI pada **Port `8016`** (`/api/v1/predict`, `/health`) dengan *Mirror TTA* identik pipeline evaluasi, antarmuka web unggah foto, dan `Dockerfile`. |
 
 ---
 
-### 5. Arsitektur Layanan Deployment (Microservice FastAPI)
+### 5. Arsitektur Layanan Deployment (Microservice FastAPI v2.0)
 
 * **Endpoint Web & API (`Port 8016`):**
   * `GET /`: Antarmuka web interaktif unggah foto alas kaki (*Dark Theme*).
-  * `POST /api/v1/predict`: Menerima unggahan citra (JPEG/PNG), mengekstrak 75 fitur visual secara konsisten dengan mempertahankan orientasi EXIF, menerapkan `PowerTransformer` (`scaler.joblib`), melakukan proyeksi PCA 10-komponen dan klasifikasi `LogisticRegression`, serta mengembalikan respons JSON lengkap.
-  * `GET /health`: Pemeriksaan kesiapan model dan scaler di memori server.
+  * `POST /api/v1/predict`: Menerima unggahan citra (JPEG/PNG), mengoreksi orientasi EXIF, mengekstrak 3.791 fitur hibrida pada citra asli dan cerminan horizontalnya (*Mirror TTA*), menerapkan penyetaraan blok `ColumnTransformer` (`scaler.joblib`), menjalankan inferensi `Shrinkage_LDA` (`best_model.joblib`), serta mengembalikan JSON berisi prediksi kelas, probabilitas kedua kelas, tingkat keyakinan, dan waktu inferensi.
+  * `GET /health`: Pemeriksaan kesiapan model, scaler, dan jumlah dimensi fitur (`3.791`) di memori server.

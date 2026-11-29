@@ -9,9 +9,10 @@ import numpy as np
 import pandas as pd
 from PIL import Image, ImageOps
 from sklearn.base import clone
+from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.ensemble import RandomForestClassifier, VotingClassifier
-from sklearn.feature_selection import SelectKBest, f_classif
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
@@ -22,18 +23,21 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import StratifiedGroupKFold
+from sklearn.model_selection import LeaveOneGroupOut, StratifiedGroupKFold
 from sklearn.neural_network import MLPClassifier
 from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import PowerTransformer
+from sklearn.preprocessing import Normalizer, PowerTransformer, StandardScaler
 from sklearn.svm import SVC
 from lightgbm import LGBMClassifier
 
-from feature_extraction import FEATURE_COLUMNS, extract_image_features
+from feature_extraction import (
+    CLASSICAL_FEATURE_COLUMNS,
+    FEATURE_COLUMNS,
+    extract_image_features,
+)
 
 
 PROJECT_DIR = Path(__file__).resolve().parent
-# Lokasi dataset berada di dalam folder 2-data_understanding/data
 DATASET_DIR = PROJECT_DIR / "2-data_understanding" / "data"
 PREPARATION_DIR = PROJECT_DIR / "3-data_preparation"
 PROCESSED_DIR = PREPARATION_DIR / "data" / "processed"
@@ -74,8 +78,36 @@ def _normalize_group(name: str) -> str:
 def _feature_columns(frame: pd.DataFrame) -> list[str]:
     missing = set(FEATURE_COLUMNS).difference(frame.columns)
     if missing:
-        raise ValueError(f"Fitur tidak ditemukan pada dataset: {sorted(missing)}")
+        raise ValueError(f"Fitur tidak ditemukan pada dataset: {sorted(missing)[:5]}")
     return FEATURE_COLUMNS.copy()
+
+
+def _make_block_scaler() -> ColumnTransformer:
+    """
+    Penyetaraan skala dua cabang (Block-Balanced Normalization):
+    - Blok 1 (79 Fitur Klasik): PowerTransformer (Yeo-Johnson) + Normalisasi L2 (bobot 0.35)
+    - Blok 2 (3.712 Frozen Deep Embeddings): StandardScaler + Normalisasi L2 (bobot 0.65)
+    Menggunakan 100% komponen bawaan scikit-learn agar portabel saat deployment.
+    """
+    n_cls = len(CLASSICAL_FEATURE_COLUMNS)
+    return ColumnTransformer(
+        transformers=[
+            (
+                "classical",
+                make_pipeline(
+                    PowerTransformer(method="yeo-johnson", standardize=True),
+                    Normalizer("l2"),
+                ),
+                slice(0, n_cls),
+            ),
+            (
+                "deep",
+                make_pipeline(StandardScaler(), Normalizer("l2")),
+                slice(n_cls, None),
+            ),
+        ],
+        transformer_weights={"classical": 0.35, "deep": 0.65},
+    )
 
 
 def prepare_dataset() -> pd.DataFrame:
@@ -115,9 +147,9 @@ def prepare_dataset() -> pd.DataFrame:
                 )
 
             with Image.open(image_path) as image:
-                features = extract_image_features(image)
-                flipped = ImageOps.mirror(ImageOps.exif_transpose(image).convert("RGB"))
-                features_flip = extract_image_features(flipped)
+                im_oriented = ImageOps.exif_transpose(image).convert("RGB")
+                features = extract_image_features(im_oriented)
+                features_flip = extract_image_features(ImageOps.mirror(im_oriented))
 
             filename_hint = image_path.stem.casefold()
             expected_hint = (
@@ -214,13 +246,25 @@ def prepare_dataset() -> pd.DataFrame:
             raise ValueError(f"Split {split} tidak memuat kedua kelas.")
 
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-    manifest_path = PREPARATION_DIR / "dataset_manifest.csv"
     frame.to_csv(PROCESSED_DIR / "dataset_manifest.csv", index=False)
-    frame.to_csv(manifest_path, index=False)
 
-    frame_flip.loc[
-        (frame_flip["split"] == "train") & frame_flip["include_in_model"]
-    ].to_csv(PROCESSED_DIR / "train_flip_features.csv", index=False)
+    # Simpan ringkasan kompak (metadata + 79 fitur klasik) untuk manifest Git yang ringan
+    compact_cols = [
+        "filename", "rel_path", "kelompok", "class", "label",
+        "folder_label", "label_corrected", "include_in_model", "split",
+        "width", "height", "aspect_ratio",
+        "mean_red", "mean_green", "mean_blue", "mean_overall",
+    ] + CLASSICAL_FEATURE_COLUMNS
+    manifest_path = PREPARATION_DIR / "dataset_manifest.csv"
+    frame[compact_cols].to_csv(manifest_path, index=False)
+
+    for split in ("train", "test"):
+        frame.loc[
+            (frame["split"] == split) & frame["include_in_model"]
+        ].to_csv(PROCESSED_DIR / f"{split}_features.csv", index=False)
+        frame_flip.loc[
+            (frame_flip["split"] == split) & frame_flip["include_in_model"]
+        ].to_csv(PROCESSED_DIR / f"{split}_flip_features.csv", index=False)
 
     review_path = PROCESSED_DIR / "label_review_candidates.csv"
     pd.DataFrame(
@@ -232,19 +276,13 @@ def prepare_dataset() -> pd.DataFrame:
         columns=["rel_path", "folder_label", "corrected_label", "reason"],
     ).to_csv(PROCESSED_DIR / "label_corrections.csv", index=False)
 
-    for split in ("train", "test"):
-        frame.loc[
-            (frame["split"] == split) & frame["include_in_model"]
-        ].to_csv(
-            PROCESSED_DIR / f"{split}_features.csv", index=False
-        )
-
     feature_columns = _feature_columns(frame)
 
     print(
         f"Dataset: {len(frame)} citra, "
         f"{int(frame['include_in_model'].sum())} citra unik dipakai; "
-        f"fitur pemodelan: {len(feature_columns)}"
+        f"total fitur hibrida: {len(feature_columns)} "
+        f"({len(CLASSICAL_FEATURE_COLUMNS)} klasik + {len(feature_columns) - len(CLASSICAL_FEATURE_COLUMNS)} frozen deep embeddings)"
     )
     print(
         f"Koreksi label: {int(frame['label_corrected'].sum())}; "
@@ -257,67 +295,72 @@ def prepare_dataset() -> pd.DataFrame:
         .unstack(fill_value=0)
     )
     print(f"Train: semua kelompok kecuali {TEST_GROUP}; Test (Unseen): {TEST_GROUP}")
-    print(f"Manifest tersimpan: {manifest_path}")
+    print(f"Manifest kompak tersimpan: {manifest_path}")
     return frame
 
 
 def _build_candidate_models() -> dict:
     """
-    Kandidat model terregularisasi untuk mencegah overfitting pada 120 citra pengembangan
-    sekaligus memaksimalkan kemampuan generalisasi pada kelompok baru.
+    Delapan kandidat model terregularisasi di atas representasi hibrida
+    (79 Fitur Klasik + Frozen Multi-View MobileNetV3-Small & EfficientNet-B0).
     """
     return {
-        "LogReg_PCA10": make_pipeline(
-            PCA(n_components=10, random_state=42),
+        "Shrinkage_LDA": make_pipeline(
+            PCA(),
+            LinearDiscriminantAnalysis(solver="lsqr", shrinkage=0.50, priors=[0.5, 0.5]),
+        ),
+        "Hybrid_Voting": VotingClassifier(
+            estimators=[
+                (
+                    "lda",
+                    make_pipeline(
+                        PCA(),
+                        LinearDiscriminantAnalysis(solver="lsqr", shrinkage=0.50, priors=[0.5, 0.5]),
+                    ),
+                ),
+                (
+                    "pca_lda",
+                    make_pipeline(
+                        PCA(n_components=45, random_state=42),
+                        LinearDiscriminantAnalysis(solver="lsqr", shrinkage=0.60, priors=[0.5, 0.5]),
+                    ),
+                ),
+                (
+                    "lr_l2",
+                    LogisticRegression(
+                        C=0.4, max_iter=2000, class_weight="balanced", random_state=42
+                    ),
+                ),
+            ],
+            voting="soft",
+            weights=[2, 1, 1],
+        ),
+        "PCA45_Shrinkage_LDA": make_pipeline(
+            PCA(n_components=45, random_state=42),
+            LinearDiscriminantAnalysis(solver="lsqr", shrinkage=0.60),
+        ),
+        "LogReg_L2": LogisticRegression(
+            C=0.4, max_iter=2000, class_weight="balanced", random_state=42
+        ),
+        "LogReg_PCA30": make_pipeline(
+            PCA(n_components=30, random_state=42),
             LogisticRegression(
-                C=0.1, max_iter=2000, class_weight="balanced", random_state=42
+                C=0.5, max_iter=2000, class_weight="balanced", random_state=42
             ),
         ),
-        "LogReg_PCA8": make_pipeline(
-            PCA(n_components=8, random_state=42),
-            LogisticRegression(
-                C=0.1, max_iter=2000, class_weight="balanced", random_state=42
-            ),
-        ),
-        "LogReg_KBest25": make_pipeline(
-            SelectKBest(f_classif, k=25),
-            LogisticRegression(
-                C=0.15, max_iter=2000, class_weight="balanced", random_state=42
-            ),
-        ),
-        "SVC_PCA10": make_pipeline(
-            PCA(n_components=10, random_state=42),
-            SVC(
-                kernel="rbf",
-                C=0.5,
-                probability=True,
-                class_weight="balanced",
-                random_state=42,
-            ),
-        ),
-        "SVC_KBest20": make_pipeline(
-            SelectKBest(f_classif, k=20),
-            SVC(
-                kernel="rbf",
-                C=0.3,
-                probability=True,
-                class_weight="balanced",
-                random_state=42,
-            ),
+        "SVC_RBF": SVC(
+            kernel="rbf", C=0.8, probability=True, class_weight="balanced", random_state=42
         ),
         "MLP_Regularized": make_pipeline(
-            SelectKBest(f_classif, k=20),
+            PCA(n_components=30, random_state=42),
             MLPClassifier(
-                hidden_layer_sizes=(16, 8),
-                alpha=4.0,
-                max_iter=2000,
-                random_state=42,
+                hidden_layer_sizes=(16, 8), alpha=4.0, max_iter=2000, random_state=42
             ),
         ),
         "LGBM_Regularized": make_pipeline(
-            SelectKBest(f_classif, k=25),
+            PCA(n_components=30, random_state=42),
             LGBMClassifier(
-                n_estimators=40,
+                n_estimators=50,
                 max_depth=2,
                 num_leaves=4,
                 min_child_samples=20,
@@ -332,30 +375,27 @@ def _build_candidate_models() -> dict:
                 verbose=-1,
             ),
         ),
-        "RF_Regularized": make_pipeline(
-            SelectKBest(f_classif, k=25),
-            RandomForestClassifier(
-                n_estimators=200,
-                max_depth=3,
-                min_samples_leaf=10,
-                class_weight="balanced",
-                random_state=42,
-            ),
-        ),
     }
+
+
+def _tta_predict_proba(model, scaler, X_orig: np.ndarray, X_mirror: np.ndarray) -> np.ndarray:
+    p_orig = model.predict_proba(scaler.transform(X_orig))
+    p_flip = model.predict_proba(scaler.transform(X_mirror))
+    return 0.5 * (p_orig + p_flip)
 
 
 def train_model(frame: pd.DataFrame | None = None) -> dict:
     manifest_path = PROCESSED_DIR / "dataset_manifest.csv"
     flip_path = PROCESSED_DIR / "train_flip_features.csv"
-    if frame is None:
-        if not manifest_path.is_file() or not flip_path.is_file():
+    test_flip_path = PROCESSED_DIR / "test_flip_features.csv"
+    if frame is None or set(FEATURE_COLUMNS).difference(frame.columns):
+        if not all(p.is_file() for p in (manifest_path, flip_path, test_flip_path)):
             frame = prepare_dataset()
         else:
             frame = pd.read_csv(manifest_path)
-            if "include_in_model" not in frame or "label_corrected" not in frame:
+            if set(FEATURE_COLUMNS).difference(frame.columns):
                 frame = prepare_dataset()
-    elif not flip_path.is_file():
+    elif not test_flip_path.is_file():
         frame = prepare_dataset()
 
     feature_columns = _feature_columns(frame)
@@ -365,8 +405,6 @@ def train_model(frame: pd.DataFrame | None = None) -> dict:
     ].reset_index(drop=True)
     if training_frame.empty or set(training_frame["label"]) != {0, 1}:
         raise ValueError("Data pengembangan kosong atau tidak memuat kedua kelas.")
-    if training_frame["kelompok"].nunique() < 3:
-        raise ValueError("Validasi group-aware membutuhkan setidaknya tiga kelompok train.")
 
     flip_frame = pd.read_csv(flip_path)
     flip_aligned = training_frame[["rel_path"]].merge(flip_frame, on="rel_path", how="left")
@@ -378,66 +416,81 @@ def train_model(frame: pd.DataFrame | None = None) -> dict:
     y = training_frame["label"].to_numpy()
     groups = training_frame["kelompok"].to_numpy()
 
-    splitter = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
-    folds = list(splitter.split(X, y, groups))
-    for fold_number, (train_index, validation_index) in enumerate(folds, start=1):
-        if set(y[train_index]) != {0, 1} or set(y[validation_index]) != {0, 1}:
-            raise ValueError(
-                f"Fold {fold_number} tidak memuat kedua kelas pada train dan validasi."
-            )
-        if set(groups[train_index]) & set(groups[validation_index]):
-            raise ValueError(f"Kelompok bocor pada fold {fold_number}.")
+    splitter_5 = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=42)
+    folds_5 = list(splitter_5.split(X, y, groups))
+    logo = LeaveOneGroupOut()
+    folds_logo = list(logo.split(X, y, groups))
 
     models = _build_candidate_models()
     results = []
     best_name = None
     best_model = None
-    best_macro_f1 = -1.0
+    best_score = -1.0
 
     for name, candidate in models.items():
         fold_tr_acc, fold_acc, fold_f1, fold_prec, fold_rec = [], [], [], [], []
-        for train_index, validation_index in folds:
+        for train_index, validation_index in folds_5:
             X_tr = np.vstack([X[train_index], X_flip[train_index]])
             y_tr = np.concatenate([y[train_index], y[train_index]])
-            X_val = X[validation_index]
+
+            scaler_fold = _make_block_scaler().fit(X_tr)
+            est = clone(candidate)
+            est.fit(scaler_fold.transform(X_tr), y_tr)
+
+            pos_idx = list(est.classes_).index(1)
+            prob_tr = _tta_predict_proba(est, scaler_fold, X[train_index], X_flip[train_index])
+            preds_tr = (prob_tr[:, pos_idx] >= 0.5).astype(int)
+
+            prob_val = _tta_predict_proba(est, scaler_fold, X[validation_index], X_flip[validation_index])
+            preds_val = (prob_val[:, pos_idx] >= 0.5).astype(int)
             y_val = y[validation_index]
 
-            # PowerTransformer (Yeo-Johnson) di-fit murni di dalam train fold
-            scaler_fold = PowerTransformer(method="yeo-johnson", standardize=True).fit(X_tr)
-            X_tr_scaled = scaler_fold.transform(X_tr)
-            X_val_scaled = scaler_fold.transform(X_val)
-
-            est = clone(candidate)
-            est.fit(X_tr_scaled, y_tr)
-
-            preds_tr = est.predict(X_tr_scaled)
-            preds_val = est.predict(X_val_scaled)
-
-            fold_tr_acc.append(accuracy_score(y_tr, preds_tr))
+            fold_tr_acc.append(accuracy_score(y[train_index], preds_tr))
             fold_acc.append(accuracy_score(y_val, preds_val))
             fold_f1.append(f1_score(y_val, preds_val, average="macro", zero_division=0))
             fold_prec.append(precision_score(y_val, preds_val, average="macro", zero_division=0))
             fold_rec.append(recall_score(y_val, preds_val, average="macro", zero_division=0))
 
+        oof_preds = np.zeros(len(y), dtype=int)
+        for tr_i, val_i in folds_logo:
+            X_tr = np.vstack([X[tr_i], X_flip[tr_i]])
+            y_tr = np.concatenate([y[tr_i], y[tr_i]])
+            sc_l = _make_block_scaler().fit(X_tr)
+            est_l = clone(candidate)
+            est_l.fit(sc_l.transform(X_tr), y_tr)
+            pos_idx = list(est_l.classes_).index(1)
+            prob_v = _tta_predict_proba(est_l, sc_l, X[val_i], X_flip[val_i])
+            oof_preds[val_i] = (prob_v[:, pos_idx] >= 0.5).astype(int)
+
+        logo_acc = float(accuracy_score(y, oof_preds))
+        logo_f1 = float(f1_score(y, oof_preds, average="macro", zero_division=0))
         tr_acc_mean = float(np.mean(fold_tr_acc))
         val_acc_mean = float(np.mean(fold_acc))
         macro_f1 = float(np.mean(fold_f1))
+        gap = float(tr_acc_mean - val_acc_mean)
+
+        overfit_penalty = max(0.0, gap - 0.10) * 0.5
+        selection_score = 0.5 * (macro_f1 + logo_f1) - overfit_penalty
+
         result = {
             "model": name,
             "train_accuracy_mean": tr_acc_mean,
             "validation_accuracy_mean": val_acc_mean,
             "validation_accuracy_std": float(np.std(fold_acc)),
-            "train_val_gap": float(tr_acc_mean - val_acc_mean),
+            "train_val_gap": gap,
             "validation_macro_f1": macro_f1,
             "validation_macro_f1_std": float(np.std(fold_f1)),
+            "logo_accuracy": logo_acc,
+            "logo_macro_f1": logo_f1,
+            "selection_score": float(selection_score),
             "validation_precision_macro_mean": float(np.mean(fold_prec)),
             "validation_recall_macro_mean": float(np.mean(fold_rec)),
         }
         results.append(result)
-        if macro_f1 > best_macro_f1:
+        if selection_score > best_score:
             best_name = name
             best_model = candidate
-            best_macro_f1 = macro_f1
+            best_score = selection_score
 
     if best_model is None or best_name is None:
         raise RuntimeError("Tidak ada model yang berhasil dilatih.")
@@ -445,7 +498,7 @@ def train_model(frame: pd.DataFrame | None = None) -> dict:
     X_dev_aug = np.vstack([X, X_flip])
     y_dev_aug = np.concatenate([y, y])
 
-    final_scaler = PowerTransformer(method="yeo-johnson", standardize=True).fit(X_dev_aug)
+    final_scaler = _make_block_scaler().fit(X_dev_aug)
     X_training = final_scaler.transform(X_dev_aug)
     final_model = clone(best_model)
     final_model.fit(X_training, y_dev_aug)
@@ -457,31 +510,41 @@ def train_model(frame: pd.DataFrame | None = None) -> dict:
         json.dump(feature_columns, file, indent=2)
     with (MODEL_DIR / "model_comparison.json").open("w", encoding="utf-8") as file:
         json.dump(results, file, indent=2)
-    joblib.dump(final_model, MODEL_DIR / "best_model.joblib")
-    joblib.dump(final_model, MODEL_DIR / "best_model.pkl")
-    joblib.dump(final_scaler, MODEL_DIR / "scaler.joblib")
-    joblib.dump(final_model, DEPLOYMENT_DIR / "best_model.joblib")
-    joblib.dump(final_scaler, DEPLOYMENT_DIR / "scaler.joblib")
+    joblib.dump(final_model, MODEL_DIR / "best_model.joblib", compress=3)
+    joblib.dump(final_model, MODEL_DIR / "best_model.pkl", compress=3)
+    joblib.dump(final_scaler, MODEL_DIR / "scaler.joblib", compress=3)
+    joblib.dump(final_model, DEPLOYMENT_DIR / "best_model.joblib", compress=3)
+    joblib.dump(final_scaler, DEPLOYMENT_DIR / "scaler.joblib", compress=3)
     with (DEPLOYMENT_DIR / "feature_columns.json").open("w", encoding="utf-8") as file:
         json.dump(feature_columns, file, indent=2)
 
-    train_acc_final = accuracy_score(y_dev_aug, final_model.predict(X_training))
-    print(f"Model terpilih: {best_name} (macro-F1 validasi {best_macro_f1:.3f}, train_acc {train_acc_final:.3f})")
+    pos_idx = list(final_model.classes_).index(1)
+    prob_tr_final = _tta_predict_proba(final_model, final_scaler, X, X_flip)
+    train_acc_final = accuracy_score(y, (prob_tr_final[:, pos_idx] >= 0.5).astype(int))
+    print(f"Model terpilih: {best_name} (selection_score={best_score:.3f}, train_acc={train_acc_final:.3f})")
     print(f"Model akhir dilatih pada {len(training_frame)} citra unik (+{len(training_frame)} augmentasi horizontal = {len(X_dev_aug)} sampel).")
     return {"model_name": best_name, "model": final_model, "results": results}
 
 
 def evaluate_model() -> dict:
     train_path = PROCESSED_DIR / "train_features.csv"
+    train_flip_path = PROCESSED_DIR / "train_flip_features.csv"
     test_path = PROCESSED_DIR / "test_features.csv"
+    test_flip_path = PROCESSED_DIR / "test_flip_features.csv"
     model_path = MODEL_DIR / "best_model.joblib"
     scaler_path = MODEL_DIR / "scaler.joblib"
     feature_path = MODEL_DIR / "feature_columns.json"
-    if not all(path.is_file() for path in (train_path, test_path, model_path, scaler_path, feature_path)):
+    if not all(
+        path.is_file()
+        for path in (train_path, train_flip_path, test_path, test_flip_path, model_path, scaler_path, feature_path)
+    ):
         raise FileNotFoundError("Artefak test/model belum lengkap; jalankan prepare dan train.")
 
     train_frame = pd.read_csv(train_path)
+    train_flip_frame = train_frame[["rel_path"]].merge(pd.read_csv(train_flip_path), on="rel_path", how="left")
     test_frame = pd.read_csv(test_path)
+    test_flip_frame = test_frame[["rel_path"]].merge(pd.read_csv(test_flip_path), on="rel_path", how="left")
+
     with feature_path.open(encoding="utf-8") as file:
         feature_columns = json.load(file)
     model = joblib.load(model_path)
@@ -497,20 +560,28 @@ def evaluate_model() -> dict:
     if test_groups & train_val_groups:
         raise ValueError("Kelompok pada test set juga muncul pada train/validasi.")
 
-    X_train_scaled = scaler.transform(train_frame[feature_columns].to_numpy())
+    pos_idx = list(model.classes_).index(1)
+
+    prob_train = _tta_predict_proba(
+        model,
+        scaler,
+        train_frame[feature_columns].to_numpy(),
+        train_flip_frame[feature_columns].to_numpy(),
+    )
     y_train = train_frame["label"].to_numpy()
-    train_preds = model.predict(X_train_scaled)
+    train_preds = (prob_train[:, pos_idx] >= 0.5).astype(int)
     train_acc = float(accuracy_score(y_train, train_preds))
     train_f1_macro = float(f1_score(y_train, train_preds, average="macro", zero_division=0))
 
-    X_test = scaler.transform(test_frame[feature_columns].to_numpy())
+    prob_test = _tta_predict_proba(
+        model,
+        scaler,
+        test_frame[feature_columns].to_numpy(),
+        test_flip_frame[feature_columns].to_numpy(),
+    )
     y_test = test_frame["label"].to_numpy()
-    predictions = model.predict(X_test)
-    probability_by_class = {
-        int(label): probability
-        for label, probability in zip(model.classes_, model.predict_proba(X_test).T)
-    }
-    positive_probabilities = probability_by_class[1]
+    positive_probabilities = prob_test[:, pos_idx]
+    predictions = (positive_probabilities >= 0.5).astype(int)
 
     test_acc = float(accuracy_score(y_test, predictions))
     test_f1_macro = float(f1_score(y_test, predictions, average="macro", zero_division=0))

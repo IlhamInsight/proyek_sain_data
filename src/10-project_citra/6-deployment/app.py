@@ -3,17 +3,17 @@ import time
 import json
 from pathlib import Path
 from fastapi import FastAPI, File, UploadFile, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
-from PIL import Image
+from PIL import Image, ImageOps
 import numpy as np
 import joblib
 from feature_extraction import FEATURE_COLUMNS, extract_image_features
 
 app = FastAPI(
     title="Footwear Tidiness Classifier API",
-    description="API Klasifikasi Kerapian Sandal dan Sepatu (Alas Kaki) Berbasis Computer Vision & Machine Learning",
-    version="1.0.0"
+    description="API Klasifikasi Kerapian Sandal dan Sepatu (Alas Kaki) Berbasis Hybrid Computer Vision & Machine Learning",
+    version="2.0.0"
 )
 
 app.add_middleware(
@@ -44,7 +44,7 @@ try:
     if SCALER_PATH.exists():
         scaler = joblib.load(SCALER_PATH)
     if FEATURE_COLS_PATH.exists():
-        with open(FEATURE_COLS_PATH, "r") as f:
+        with open(FEATURE_COLS_PATH, "r", encoding="utf-8") as f:
             feature_cols = json.load(f)
     if feature_cols is None:
         feature_cols = FEATURE_COLUMNS
@@ -52,13 +52,52 @@ try:
 except Exception as e:
     print(f"Warning: Failed to load model/scaler: {e}")
 
-def extract_features_from_image(img_rgb):
+
+def extract_features_from_image(img_rgb: Image.Image) -> list[float]:
     features = extract_image_features(img_rgb)
     columns = feature_cols or FEATURE_COLUMNS
     try:
-        return [features[column] for column in columns]
+        return [float(features[column]) for column in columns]
     except KeyError as e:
         raise RuntimeError(f"Fitur model tidak dikenali: {e.args[0]}") from e
+
+
+def predict_pil_image(image: Image.Image) -> dict:
+    """Inferensi citra dengan koreksi orientasi EXIF + Mirror Test-Time Augmentation (TTA)."""
+    if model is None or scaler is None:
+        raise RuntimeError("Model atau Scaler belum dimuat di server.")
+
+    im_oriented = ImageOps.exif_transpose(image).convert("RGB")
+    feats_orig = extract_features_from_image(im_oriented)
+    feats_mirror = extract_features_from_image(ImageOps.mirror(im_oriented))
+
+    X_pair = np.asarray([feats_orig, feats_mirror], dtype=np.float64)
+    X_scaled = scaler.transform(X_pair)
+    probs_pair = model.predict_proba(X_scaled)
+    probs = 0.5 * (probs_pair[0] + probs_pair[1])
+
+    class_probabilities = {
+        int(class_label): float(probability)
+        for class_label, probability in zip(model.classes_, probs)
+    }
+    if 0 not in class_probabilities or 1 not in class_probabilities:
+        raise RuntimeError("Model tidak memiliki dua kelas yang diharapkan.")
+
+    prob_berantakan = class_probabilities[0]
+    prob_rapi = class_probabilities[1]
+    pred_label = 1 if prob_rapi >= 0.5 else 0
+    confidence = float(max(prob_rapi, prob_berantakan))
+    predicted_class = "Rapi (Tidy)" if pred_label == 1 else "Tidak Rapi (Berantakan)"
+
+    return {
+        "image_size": im_oriented.size,
+        "predicted_class": predicted_class,
+        "label": pred_label,
+        "confidence": confidence,
+        "prob_rapi": prob_rapi,
+        "prob_berantakan": prob_berantakan,
+    }
+
 
 @app.get("/", response_class=HTMLResponse)
 def index():
@@ -84,7 +123,7 @@ def index():
     <body>
         <div class="container">
             <h1>Deteksi Kerapian Sandal & Sepatu</h1>
-            <p>Unggah foto rak atau lantai alas kaki untuk memverifikasi tingkat kerapian secara otomatis.</p>
+            <p>Unggah foto rak atau lantai alas kaki untuk memverifikasi tingkat kerapian secara otomatis (Hybrid Classical + Multi-View Vision + Mirror TTA).</p>
             <input type="file" id="imageInput" accept="image/*" style="display: none;">
             <div class="dropzone" onclick="document.getElementById('imageInput').click()">
                 Klik di sini untuk memilih gambar sandal/sepatu
@@ -115,7 +154,7 @@ def index():
                 const formData = new FormData();
                 formData.append('file', file);
                 resultDiv.style.display = 'block';
-                resultDiv.innerHTML = 'Memproses analisis visi komputer...';
+                resultDiv.innerHTML = 'Memproses analisis visi komputer hibrida...';
 
                 try {
                     const res = await fetch('/api/v1/predict', { method: 'POST', body: formData });
@@ -141,6 +180,7 @@ def index():
     </html>
     """
 
+
 @app.get("/health")
 def health_check():
     model_ready = model is not None and scaler is not None
@@ -148,61 +188,48 @@ def health_check():
         "status": "healthy" if model_ready else "unavailable",
         "service": "footwear-tidiness-classifier",
         "model_loaded": model_ready,
+        "feature_count": len(feature_cols) if feature_cols is not None else 0,
         "timestamp": time.time()
     }
+
 
 @app.post("/api/v1/predict")
 async def predict_image(file: UploadFile = File(...)):
     start_time = time.time()
     if not (file.content_type or "").startswith("image/"):
         raise HTTPException(status_code=400, detail="File yang diunggah harus berformat gambar.")
-    
+
     contents = await file.read()
     try:
         image = Image.open(io.BytesIO(contents))
-        orig_size = image.size
+        image.load()
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Gagal memproses file citra: {str(e)}")
-    
+
     if model is None or scaler is None:
         raise HTTPException(status_code=500, detail="Model atau Scaler belum dimuat di server.")
-    
-    # Ekstraksi fitur visual (mempertahankan orientasi EXIF saat ekstraksi)
-    feats = extract_features_from_image(image)
-    X = np.array(feats).reshape(1, -1)
-    X_scaled = scaler.transform(X)
-    
-    pred_label = int(model.predict(X_scaled)[0])
-    probs = model.predict_proba(X_scaled)[0]
-    
-    class_probabilities = {
-        int(class_label): float(probability)
-        for class_label, probability in zip(model.classes_, probs)
-    }
-    if 0 not in class_probabilities or 1 not in class_probabilities:
-        raise HTTPException(status_code=500, detail="Model tidak memiliki dua kelas yang diharapkan.")
 
-    prob_berantakan = class_probabilities[0]
-    prob_rapi = class_probabilities[1]
-    
-    confidence = float(max(prob_rapi, prob_berantakan))
-    predicted_class = "Rapi (Tidy)" if pred_label == 1 else "Tidak Rapi (Berantakan)"
-    
+    try:
+        result = predict_pil_image(image)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Gagal mengekstrak fitur atau memprediksi citra: {str(e)}")
+
     latency_ms = (time.time() - start_time) * 1000
-    
+
     return {
         "filename": file.filename,
-        "image_size": image.size,
-        "predicted_class": predicted_class,
-        "label": pred_label,
-        "confidence": round(confidence, 4),
+        "image_size": result["image_size"],
+        "predicted_class": result["predicted_class"],
+        "label": result["label"],
+        "confidence": round(result["confidence"], 4),
         "class_probabilities": {
-            "Rapi (Tidy)": round(prob_rapi, 4),
-            "Tidak Rapi (Berantakan)": round(prob_berantakan, 4)
+            "Rapi (Tidy)": round(result["prob_rapi"], 4),
+            "Tidak Rapi (Berantakan)": round(result["prob_berantakan"], 4)
         },
         "inference_latency_ms": round(latency_ms, 2),
         "status": "success"
     }
+
 
 if __name__ == "__main__":
     import uvicorn
