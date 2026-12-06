@@ -22,43 +22,47 @@ project:
 
   toc:
     - file: src/0-personal_data/1-personal_data.md
-    - title: Tugas 1
+    - title: Tugas 1 (Kualitas Udara)
       children:
-        - file: src/1-bussines_understanding/1-business.ipynb
-        - file: src/2-pengambilan_data/1-ambil_data.ipynb
-        - file: src/3-data_understanding/1-data_understanding.ipynb
-        - file: src/4-data_preparation/1-data_preparation.ipynb
-    - title: Tugas 2
+        - file: src/1-kualitas_udara/1-bussines_understanding/1-business.ipynb
+        - file: src/1-kualitas_udara/2-pengambilan_data/1-ambil_data.ipynb
+        - file: src/1-kualitas_udara/3-data_understanding/1-data_understanding.ipynb
+        - file: src/1-kualitas_udara/4-data_preparation/1-data_preparation.ipynb
+        - file: src/1-kualitas_udara/5-modeling/1-modeling.ipynb
+        - file: src/1-kualitas_udara/6-evaluation/1-evaluation.ipynb
+        - file: src/1-kualitas_udara/7-deployment/1-deployment.ipynb
+    - title: Tugas 2 (Klasifikasi Lahan)
       children:
-        - file: src/tugas-2/1-crawling/1-crawling_data.ipynb
-        - file: src/tugas-2/2-data_understanding/1-data_understanding.ipynb
-        - file: src/tugas-2/3-data_preparation/1-data_preparation.ipynb
-        - file: src/tugas-2/4-modeling/1-modeling.ipynb
-        - file: src/tugas-2/5-evaluation/1-evaluation.ipynb
-    - title: Tugas UTS
+        - file: src/2-klasifikasi_lahan/1-crawling/1-crawling_data.ipynb
+        - file: src/2-klasifikasi_lahan/2-data_understanding/1-data_understanding.ipynb
+        - file: src/2-klasifikasi_lahan/3-data_preparation/1-data_preparation.ipynb
+        - file: src/2-klasifikasi_lahan/4-modeling/1-modeling.ipynb
+        - file: src/2-klasifikasi_lahan/5-evaluation/1-evaluation.ipynb
+        - file: src/2-klasifikasi_lahan/6-deployment/1-deployment.ipynb
+    - title: Tugas UTS (Tutupan Lahan)
       children:
-        - file: src/Tugas_UTS/1-business_understanding/1-business_understanding.ipynb
-        - file: src/Tugas_UTS/2-data_understanding/2-data_understanding.ipynb
-        - file: src/Tugas_UTS/3-data_preparation/3-data_preparation.ipynb
-        - file: src/Tugas_UTS/4-modeling/4-modeling.ipynb
-        - file: src/Tugas_UTS/5-evaluation/5-evaluation.ipynb
-        - file: src/Tugas_UTS/6-deployment/6-deployment.ipynb
+        - file: src/3-tutupan_lahan/1-business_understanding/1-business_understanding.ipynb
+        - file: src/3-tutupan_lahan/2-data_understanding/2-data_understanding.ipynb
+        - file: src/3-tutupan_lahan/3-data_preparation/3-data_preparation.ipynb
+        - file: src/3-tutupan_lahan/4-modeling/4-modeling.ipynb
+        - file: src/3-tutupan_lahan/5-evaluation/5-evaluation.ipynb
+        - file: src/3-tutupan_lahan/6-deployment/6-deployment.ipynb
     - title: Pengolahan Suara (SER - RAVDESS)
       children:
-        - file: src/9-pengolahan_suara/1-business_understading/1-business.md
-        - file: src/9-pengolahan_suara/2-data_understanding/1-data_understanding.ipynb
-        - file: src/9-pengolahan_suara/3-data_preparation/1-data_preparation.ipynb
-        - file: src/9-pengolahan_suara/4-modelling/1-modeling.ipynb
-        - file: src/9-pengolahan_suara/5-evaluation/1-evaluation.ipynb
-        - file: src/9-pengolahan_suara/6-deploy/1-deployment.ipynb
-    - title: Pengolahan Citra (Klasifikasi Kerapian Sandal & Sepatu)
+        - file: src/4-pengolahan_suara/1-business_understading/1-business.md
+        - file: src/4-pengolahan_suara/2-data_understanding/1-data_understanding.ipynb
+        - file: src/4-pengolahan_suara/3-data_preparation/1-data_preparation.ipynb
+        - file: src/4-pengolahan_suara/4-modelling/1-modeling.ipynb
+        - file: src/4-pengolahan_suara/5-evaluation/1-evaluation.ipynb
+        - file: src/4-pengolahan_suara/6-deploy/1-deployment.ipynb
+    - title: Klasifikasi Citra (Kerapian Sandal & Sepatu)
       children:
-        - file: src/10-project_citra/1-business_understanding/1-business.md
-        - file: src/10-project_citra/2-data_understanding/1-data_understanding.ipynb
-        - file: src/10-project_citra/3-data_preparation/1-data_preparation.ipynb
-        - file: src/10-project_citra/4-modeling/1-modeling.ipynb
-        - file: src/10-project_citra/5-evaluation/1-evaluation.ipynb
-        - file: src/10-project_citra/6-deployment/1-deployment.ipynb
+        - file: src/5-klasifikasi_citra/1-business_understanding/1-business.md
+        - file: src/5-klasifikasi_citra/2-data_understanding/1-data_understanding.ipynb
+        - file: src/5-klasifikasi_citra/3-data_preparation/1-data_preparation.ipynb
+        - file: src/5-klasifikasi_citra/4-modeling/1-modeling.ipynb
+        - file: src/5-klasifikasi_citra/5-evaluation/1-evaluation.ipynb
+        - file: src/5-klasifikasi_citra/6-deployment/1-deployment.ipynb
 
   # github:
   # To autogenerate a Table of Contents, run "jupyter book init --write-toc"

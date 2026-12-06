@@ -1,0 +1,42 @@
+{
+  "best_classifier": "LogReg_L2",
+  "best_regressor": "HuberRegressor",
+  "co_threshold_mol_m2": 0.0290234135041208,
+  "class_names": [
+    "Baik / Normal",
+    "Waspada / Tinggi"
+  ],
+  "classifier_features": [
+    "CO",
+    "NO2",
+    "SO2",
+    "CO_roll3",
+    "CO_roll7",
+    "NO2_roll3",
+    "SO2_roll3"
+  ],
+  "regressor_features": [
+    "CO",
+    "NO2",
+    "SO2"
+  ],
+  "train_samples": 286,
+  "test_samples": 72,
+  "train_date_range": [
+    "2025-09-07",
+    "2026-06-19"
+  ],
+  "test_date_range": [
+    "2026-06-20",
+    "2026-08-30"
+  ],
+  "train_feature_means": {
+    "CO": 0.02949330842716379,
+    "NO2": 2.2271499390232106e-05,
+    "SO2": 8.349418825974748e-05,
+    "CO_roll3": 0.02950048023525144,
+    "CO_roll7": 0.029483962564943917,
+    "NO2_roll3": 2.2198036829806694e-05,
+    "SO2_roll3": 8.350937270575064e-05
+  }
+}

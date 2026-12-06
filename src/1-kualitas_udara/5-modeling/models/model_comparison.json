@@ -1,0 +1,79 @@
+{
+  "classification": [
+    {
+      "model": "RandomForest_d4",
+      "train_accuracy_mean": 0.8173595831221654,
+      "cv_accuracy": 0.7797202797202797,
+      "cv_balanced_accuracy": 0.7790834312573442,
+      "cv_macro_f1": 0.7792642140468228,
+      "train_val_gap": 0.037639303401885704,
+      "selection_score": 0.7792642140468228
+    },
+    {
+      "model": "LogReg_L2",
+      "train_accuracy_mean": 0.7880694103327139,
+      "cv_accuracy": 0.8006993006993007,
+      "cv_balanced_accuracy": 0.8013121817469644,
+      "cv_macro_f1": 0.800677369264064,
+      "train_val_gap": -0.012629890366586793,
+      "selection_score": 0.800677369264064
+    },
+    {
+      "model": "SVC_RBF",
+      "train_accuracy_mean": 0.7951687913401686,
+      "cv_accuracy": 0.7202797202797203,
+      "cv_balanced_accuracy": 0.7182236584410497,
+      "cv_macro_f1": 0.7182959862102931,
+      "train_val_gap": 0.07488907106044829,
+      "selection_score": 0.7182959862102931
+    },
+    {
+      "model": "ExtraTrees_d4",
+      "train_accuracy_mean": 0.7561516943242411,
+      "cv_accuracy": 0.7377622377622378,
+      "cv_balanced_accuracy": 0.7368292205248728,
+      "cv_macro_f1": 0.7370388986281889,
+      "train_val_gap": 0.018389456562003303,
+      "selection_score": 0.7370388986281889
+    },
+    {
+      "model": "LGBM_Regularized",
+      "train_accuracy_mean": 0.8829608895472993,
+      "cv_accuracy": 0.7657342657342657,
+      "cv_balanced_accuracy": 0.7650802976889933,
+      "cv_macro_f1": 0.765249243510113,
+      "train_val_gap": 0.11722662381303361,
+      "selection_score": 0.7566359316035962
+    }
+  ],
+  "regression": [
+    {
+      "model": "BayesianRidge",
+      "cv_r2": 0.731680245752773,
+      "cv_rmse": 0.003245776568912616,
+      "cv_mae": 0.0024138010684820912,
+      "cv_mape_pct": 8.711380660029528
+    },
+    {
+      "model": "RidgeCV",
+      "cv_r2": 0.7326573050929441,
+      "cv_rmse": 0.0032398615951955076,
+      "cv_mae": 0.0024116506497856654,
+      "cv_mape_pct": 8.696844263993714
+    },
+    {
+      "model": "HuberRegressor",
+      "cv_r2": 0.7387452232965048,
+      "cv_rmse": 0.003202760154997724,
+      "cv_mae": 0.0023831879270157673,
+      "cv_mape_pct": 8.595494608402639
+    },
+    {
+      "model": "RandomForestReg_d4",
+      "cv_r2": 0.5317123426180588,
+      "cv_rmse": 0.004287939535044484,
+      "cv_mae": 0.002940179302339115,
+      "cv_mape_pct": 10.540666388062068
+    }
+  ]
+}

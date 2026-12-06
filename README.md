@@ -19,14 +19,16 @@ Repositori ini memuat kumpulan proyek dan penelitian **Proyek Sains Data (*Data 
 
 ## Daftar Proyek dalam Repositori
 
-1. **Tugas 1 — Eksplorasi & Persiapan Data Awal (`src/1-bussines_understanding` s.d. `src/4-data_preparation`)**
-   * Pemahaman proses bisnis, teknik pengumpulan/pengambilan data, eksplorasi distribusi statistik (*Data Understanding*), dan pembersihan data (*Data Preparation*).
-2. **Tugas 2 — Pipeline Pemodelan berbasis Data Crawling (`src/tugas-2`)**
-   * Akuisisi data melalui *Web Crawling*, eksplorasi karakteristik fitur, *preprocessing*, pemodelan *machine learning*, dan evaluasi kinerja model.
-3. **Tugas UTS — Analisis & Pemodelan Prediktif End-to-End (`src/Tugas_UTS`)**
-   * Implementasi siklus penuh 6 tahap CRISP-DM beserta aplikasi *deployment* interaktif.
-4. **Project Akhir — Speech Emotion Recognition (SER) Berbasis Affective Computing pada Dataset RAVDESS (`src/project_akhir`)**
+1. **Tugas 1 — Klasifikasi & Pemantauan Kualitas Udara Desa Mendenrejo (`src/1-kualitas_udara`)**
+   * Akuisisi data satelit Sentinel-5P, pemahaman serta pembersihan data deret waktu + TSFEL, klasifikasi status kualitas udara (`LogReg_L2`) & regresi konsentrasi CO (`HuberRegressor`), evaluasi kronologis, hingga deployment FastAPI + Docker (Port `8017`).
+2. **Tugas 2 — Klasifikasi Lahan Sawah vs Bukan Sawah Sentinel-2A (`src/2-klasifikasi_lahan`)**
+   * Akuisisi citra Sentinel-2A, eksplorasi fitur spektral, *feature engineering* (11 fitur), pemodelan `LightGBM`, evaluasi pada *test set*, dan deployment FastAPI + Docker (Port `8018`).
+3. **Tugas UTS — Pemetaan Tutupan Lahan Sentinel-2 Jawa Timur (`src/3-tutupan_lahan`)**
+   * Implementasi siklus penuh 6 tahap CRISP-DM untuk klasifikasi 5 kelas tutupan lahan (Bangunan, Lahan Pertanian, Perairan, Hutan Daratan, Hutan Mangrove) dengan `LightGBM` beserta aplikasi *deployment* interaktif Streamlit & Leaflet.
+4. **Tugas 4 (Project Akhir) — Speech Emotion Recognition (SER) Berbasis Affective Computing pada Dataset RAVDESS (`src/4-pengolahan_suara`)**
    * Sistem pengenalan emosi manusia dari sinyal suara vokal (*Audio/Speech*) untuk **8 kelas emosi** dengan pendekatan dua pilar: **Master Hybrid Soft-Voting Ensemble (RBF-SVM + Deep MLP)** untuk inferensi produksi microservice real-time (**FastAPI pada Port `8015`**) dan **Attention-based CRNN (2D-CNN + Bi-LSTM + Multi-Head Self-Attention)** sebagai benchmark deep learning sekuensial temporal, didukung strategi **Hybrid Class Balancing**, **Speaker-Independent Validation**, dan **Normalisasi Invarian CMVN**.
+5. **Tugas 5 — Klasifikasi Citra Kerapian Sandal & Sepatu (`src/5-klasifikasi_citra`)**
+   * Klasifikasi biner (`RAPI` vs `BERANTAKAN`) menggunakan 3.791 fitur hibrida (`79 Fitur Klasik Invarian + 3.712 Frozen Multi-View Deep Embeddings`) dengan model `Shrinkage_LDA` + *Mirror TTA* (`Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`), hingga deployment FastAPI + Docker (Port `8016`).
 
 ---
 
@@ -76,42 +78,40 @@ proyek sain data/
 ├── src/
 │   ├── 0-personal_data/
 │   │   └── 1-personal_data.md                         # Profil penulis pada buku MyST
-│   ├── 1-bussines_understanding/                      # Tugas 1: Business Understanding
-│   ├── 2-pengambilan_data/                            # Tugas 1: Pengambilan Data
-│   ├── 3-data_understanding/                          # Tugas 1: Data Understanding
-│   ├── 4-data_preparation/                            # Tugas 1: Data Preparation
-│   ├── tugas-2/                                       # Tugas 2: Pipeline Crawling s.d. Evaluation
-│   ├── Tugas_UTS/                                     # Tugas UTS: Pipeline CRISP-DM 6 Tahap
-│   └── project_akhir/                                 # PROJECT AKHIR: Speech Emotion Recognition (RAVDESS)
-│       ├── 1-business_understading/
-│       │   ├── 1-business.md                          # Dokumen spesifikasi bisnis, matematis, & arsitektur CRNN
-│       │   └── ser_pipeline_flowchart.svg             # Diagram alir vektor arsitektur CRISP-DM SER
-│       ├── 2-data_understanding/
-│       │   ├── 1-data_understanding.ipynb             # Notebook audit sinyal, distribusi kelas, & EDA akustik
-│       │   ├── ravdess_data_understanding_catalog.csv # Katalog metadata & fitur dasar 1.440 file audio
-│       │   ├── dataset/                               # [Diabaikan di Git] 1.440 file .wav RAVDESS
-│       │   └── images/                                # Visualisasi waveform, spectrogram, MFCC, & boxplot
-│       ├── 3-data_preparation/
-│       │   ├── 1-data_preparation.ipynb               # Notebook trimming, augmentasi, ekstraksi 264 kanal, & Z-Score
-│       │   ├── data/                                  # Manifest data seimbang (2.304 train) & metadata partisi
-│       │   └── images/                                # Visualisasi tahapan pembersihan sinyal & class balancing
-│       ├── 4-modelling/
-│       │   ├── 1-modeling.ipynb                       # Notebook pelatihan Attention-based CRNN & 30-Trial Optuna TPE
-│       │   ├── models/                                # Riwayat training, hasil 5-Fold CV, & log trial Optuna
-│       │   └── images/                                # Kurva loss/UAR, optimasi Optuna, & peta bobot Self-Attention
-│       ├── 5-evaluation/
-│       │   ├── 1-evaluation.ipynb                     # Notebook evaluasi metrik per-kelas, WAR/UAR, & keadilan gender
-│       │   ├── results/                               # Tabel CSV hasil evaluasi Test Set & 5-Fold CV
-│       │   └── images/                                # Confusion matrix 8x8, kurva ROC/PR, & analisis sub-kelompok
-│       └── 6-deploy/
-│           ├── 1-deployment.ipynb                     # Notebook eksportasi FP16, benchmark latensi, & pemetaan afektif
-│           ├── app.py                                 # Layanan Mikro REST API & Web Dashboard FastAPI (Port 8015)
-│           ├── uji_deploy/                            # 32 audio demo terpisah dalam 8 folder emosi diskrit
-│           ├── requirements.txt                       # Dependensi paket deployment
-│           ├── models/
-│           │   ├── attention_crnn_fp16_runtime.npz    # Bobot model runtime FP16 & dekoder akustik bebas gain
-│           │   └── deployment_test_inference_log.csv  # Log hasil inferensi deployment pada 240 sampel uji
-│           └── images/                                # Grafik benchmark FP16, preview dashboard, & Russell Circumplex
+│   ├── 1-kualitas_udara/                              # Tugas 1: Kualitas Udara Sentinel-5P (Tahap 1 s.d. 7 Deployment)
+│   ├── 2-klasifikasi_lahan/                           # Tugas 2: Klasifikasi Lahan Sentinel-2A + Docker (Port 8018)
+│   ├── 3-tutupan_lahan/                               # Tugas UTS: Pemetaan Tutupan Lahan Sentinel-2 Jawa Timur (5 Kelas)
+│   ├── 4-pengolahan_suara/                            # Tugas 4: Speech Emotion Recognition (RAVDESS)
+│   │   ├── 1-business_understading/
+│   │   │   ├── 1-business.md                          # Dokumen spesifikasi bisnis, matematis, & arsitektur CRNN
+│   │   │   └── ser_pipeline_flowchart.svg             # Diagram alir vektor arsitektur CRISP-DM SER
+│   │   ├── 2-data_understanding/
+│   │   │   ├── 1-data_understanding.ipynb             # Notebook audit sinyal, distribusi kelas, & EDA akustik
+│   │   │   ├── ravdess_data_understanding_catalog.csv # Katalog metadata & fitur dasar 1.440 file audio
+│   │   │   ├── dataset/                               # [Diabaikan di Git] 1.440 file .wav RAVDESS
+│   │   │   └── images/                                # Visualisasi waveform, spectrogram, MFCC, & boxplot
+│   │   ├── 3-data_preparation/
+│   │   │   ├── 1-data_preparation.ipynb               # Notebook trimming, augmentasi, ekstraksi 264 kanal, & Z-Score
+│   │   │   ├── data/                                  # Manifest data seimbang (2.304 train) & metadata partisi
+│   │   │   └── images/                                # Visualisasi tahapan pembersihan sinyal & class balancing
+│   │   ├── 4-modelling/
+│   │   │   ├── 1-modeling.ipynb                       # Notebook pelatihan Attention-based CRNN & 30-Trial Optuna TPE
+│   │   │   ├── models/                                # Riwayat training, hasil 5-Fold CV, & log trial Optuna
+│   │   │   └── images/                                # Kurva loss/UAR, optimasi Optuna, & peta bobot Self-Attention
+│   │   ├── 5-evaluation/
+│   │   │   ├── 1-evaluation.ipynb                     # Notebook evaluasi metrik per-kelas, WAR/UAR, & keadilan gender
+│   │   │   ├── results/                               # Tabel CSV hasil evaluasi Test Set & 5-Fold CV
+│   │   │   └── images/                                # Confusion matrix 8x8, kurva ROC/PR, & analisis sub-kelompok
+│   │   └── 6-deploy/
+│   │       ├── 1-deployment.ipynb                     # Notebook eksportasi FP16, benchmark latensi, & pemetaan afektif
+│   │       ├── app.py                                 # Layanan Mikro REST API & Web Dashboard FastAPI (Port 8015)
+│   │       ├── uji_deploy/                            # 32 audio demo terpisah dalam 8 folder emosi diskrit
+│   │       ├── requirements.txt                       # Dependensi paket deployment
+│   │       ├── models/
+│   │       │   ├── attention_crnn_fp16_runtime.npz    # Bobot model runtime FP16 & dekoder akustik bebas gain
+│   │       │   └── deployment_test_inference_log.csv  # Log hasil inferensi deployment pada 240 sampel uji
+│   │       └── images/                                # Grafik benchmark FP16, preview dashboard, & Russell Circumplex
+│   └── 5-klasifikasi_citra/                           # Tugas 5: Klasifikasi Kerapian Sandal & Sepatu + Docker (Port 8016)
 ├── .gitignore                                         # Aturan pengecualian dataset (.wav), venv, dan cache
 ├── myst.yml                                           # Konfigurasi daftar isi (TOC) buku web MyST Markdown
 ├── requirements.txt                                   # Daftar pustaka Python utama
@@ -119,7 +119,7 @@ proyek sain data/
 ```
 
 > **Catatan Dataset pada Git (`.gitignore`):**
-> Folder dataset mentah `src/project_akhir/2-data_understanding/dataset/` (`1.440` file `.wav` berukuran $\approx 1,2\text{ GB}$) serta file binari perantara sengaja dikecualikan di dalam `.gitignore` agar repositori tetap ringan dan cepat saat di-*push* ke GitHub. Artefak ringkas hasil ekstraksi dan bobot runtime `FP16` (`attention_crnn_fp16_runtime.npz`) tetap disertakan agar aplikasi *deployment* dapat langsung dijalankan.
+> Folder dataset mentah `src/4-pengolahan_suara/2-data_understanding/dataset/` (`1.440` file `.wav` berukuran $\approx 1,2\text{ GB}$) serta file binari perantara sengaja dikecualikan di dalam `.gitignore` agar repositori tetap ringan dan cepat saat di-*push* ke GitHub. Artefak ringkas hasil ekstraksi dan bobot runtime `FP16` (`attention_crnn_fp16_runtime.npz`) tetap disertakan agar aplikasi *deployment* dapat langsung dijalankan.
 
 ---
 
@@ -140,10 +140,10 @@ proyek sain data/
 Cukup jalankan **satu perintah** berikut dari direktori utama proyek:
 
 ```powershell
-.\venv\Scripts\streamlit.exe run "src/project_akhir/6-deploy/app.py"
+python "src/4-pengolahan_suara/6-deploy/app.py"
 ```
 
-* Buka di browser: **http://localhost:8501**
+* Buka di browser: **http://localhost:8015**
 * **Fitur Utama Aplikasi Web:**
   1. **3 Mode Input Suara:** Pilih sampel dari katalog RAVDESS, unggah file `.wav` eksternal, atau rekam suara langsung melalui mikrofon (*Live Mic*) tanpa perlu me-*refresh* halaman browser saat berganti input.
   2. **Kalibrasi Lintas Bahasa & Logat Daerah (*Utterance-CMVN & Kontur Pitch $F_0$*):** Dilengkapi pilihan profil adaptasi prosodi untuk Bahasa Indonesia dan logat daerah (logat intonasi tegas/energi tinggi, logat halus/tempo lambat, logat cepat/melodis) agar klasifikasi kelas peringkat #1 akurat dan tidak bias terhadap *gain* mikrofon.
@@ -152,7 +152,7 @@ Cukup jalankan **satu perintah** berikut dari direktori utama proyek:
 ### 3. Menjalankan Layanan Mikro REST API (Opsional)
 
 ```powershell
-.\venv\Scripts\uvicorn.exe api_server:app --app-dir "src/project_akhir/6-deploy" --host 127.0.0.1 --port 8000
+.\venv\Scripts\uvicorn.exe app:app --app-dir "src/4-pengolahan_suara/6-deploy" --host 0.0.0.0 --port 8015
 ```
 
 * Endpoint status kesehatan: `GET http://127.0.0.1:8000/api/v1/health`

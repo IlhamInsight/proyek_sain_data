@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.ipynb
+streamlit_app_screenshot.png
+.env
+

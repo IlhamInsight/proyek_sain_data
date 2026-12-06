@@ -134,11 +134,11 @@ logs/
 *.h5
 *.npy
 *.npz
-!src/project_akhir/6-deploy/models/attention_crnn_fp16_runtime.npz
+!src/4-pengolahan_suara/6-deploy/models/attention_crnn_fp16_runtime.npz
 *.pkl
 *.pickle
-!src/Tugas_UTS/**/*.pkl
-!src/Tugas_UTS/**/*.pickle
+!src/3-tutupan_lahan/**/*.pkl
+!src/3-tutupan_lahan/**/*.pickle
 *.parquet
 *.feather
 *.zip
@@ -158,7 +158,7 @@ logs/
 *.flac
 *.ogg
 *.m4a
-src/project_akhir/2-data_understanding/dataset/
+src/4-pengolahan_suara/2-data_understanding/dataset/
 **/dataset/
 **/Actor_*/
 **/audio_speech_actors_01-24/
@@ -167,8 +167,8 @@ src/project_akhir/2-data_understanding/dataset/
 src/**/data/
 **/data/*.tif
 **/data/*.tiff
-src/project_akhir/3-data_preparation/data/*.npz
-src/project_akhir/4-modelling/models/*.npz
+src/4-pengolahan_suara/3-data_preparation/data/*.npz
+src/4-pengolahan_suara/4-modelling/models/*.npz
 
 # Scratch & Temporary Working Directories
 scratch/
@@ -179,4 +179,4 @@ temp/
 # ==============================================================================
 # Standalone / External Repositories
 # ==============================================================================
-src/Tugas_UTS/6-deployment/standalone_streamlit_app/
+src/3-tutupan_lahan/6-deployment/standalone_streamlit_app/

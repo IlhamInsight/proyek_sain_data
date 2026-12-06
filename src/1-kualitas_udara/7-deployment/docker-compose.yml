@@ -1,0 +1,18 @@
+services:
+  air-quality-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mendenrejo-air-quality-api
+    restart: unless-stopped
+    ports:
+      - "8017:8017"
+    environment:
+      - PYTHONUNBUFFERED=1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8017/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
