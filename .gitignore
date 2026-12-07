@@ -177,6 +177,7 @@ temp/
 **/.torch_cache/
 
 # ==============================================================================
-# Standalone / External Repositories
+# Standalone / External Repositories & IoT Snapshots
 # ==============================================================================
 src/3-tutupan_lahan/6-deployment/standalone_streamlit_app/
+src/5-klasifikasi_citra/7-modul_iot/captures/

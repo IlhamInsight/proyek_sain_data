@@ -1,0 +1,6 @@
+# Integrasi langsung ke modul ESP32-CAM ("ShoeSense-CAM") menggunakan Python standar
+# serta dependensi model dari ../6-deployment/requirements.txt
+fastapi>=0.100.0
+uvicorn[standard]>=0.22.0
+pillow>=10.0.0
+numpy>=1.23.0
