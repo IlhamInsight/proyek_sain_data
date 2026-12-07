@@ -186,10 +186,10 @@ HTML_PAGE = """<!DOCTYPE html>
             overflow: hidden;
         }
         .app-shell {
-            max-width: 1360px;
+            max-width: 980px;
             height: 100dvh;
             margin: 0 auto;
-            padding: 12px 16px;
+            padding: 14px 24px;
             display: flex;
             flex-direction: column;
             gap: 10px;
@@ -350,7 +350,7 @@ HTML_PAGE = """<!DOCTYPE html>
         .dot.live { background: #10b981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2); }
         .hidden { display: none !important; }
 
-        /* Satu konten: Kamera Landscape dominan kiri + Sidebar Hasil ringkas kanan */
+        /* Satu konten: Kamera 640x480 (4:3) pas di tengah + Hasil klasifikasi di bawah */
         .unified-card {
             flex: 1;
             min-height: 0;
@@ -358,54 +358,72 @@ HTML_PAGE = """<!DOCTYPE html>
             border: 1px solid rgba(148, 163, 184, 0.16);
             border-radius: 14px;
             overflow: hidden;
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 290px;
+            display: flex;
+            flex-direction: column;
             box-shadow: 0 14px 36px rgba(2, 6, 23, 0.55);
         }
         .media-stage {
-            background: #020617;
+            flex: 1;
             min-height: 0;
-            min-width: 0;
-            position: relative;
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.45), #020617);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 8px;
+            padding: 12px 18px;
             overflow: hidden;
         }
-        .media-stage img, .media-stage video {
+        .camera-frame {
+            height: 100%;
+            max-height: 440px;
+            max-width: 100%;
+            aspect-ratio: 4 / 3;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #030712;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+        }
+        .camera-frame img, .camera-frame video {
             width: 100%;
             height: 100%;
-            object-fit: contain;
-            border-radius: 10px;
+            object-fit: cover;
+            border-radius: 8px;
             display: none;
             background: #030712;
         }
         .placeholder {
             text-align: center;
             color: #64748b;
-            font-size: 0.88rem;
+            font-size: 0.86rem;
             line-height: 1.55;
-            max-width: 420px;
-            padding: 20px;
-            border: 1px dashed rgba(148, 163, 184, 0.2);
-            border-radius: 12px;
+            max-width: 340px;
+            padding: 16px;
+            border: 1px dashed rgba(148, 163, 184, 0.22);
+            border-radius: 10px;
             background: rgba(15, 23, 42, 0.35);
         }
         .result-pane {
-            border-left: 1px solid rgba(148, 163, 184, 0.14);
-            padding: 16px;
+            flex-shrink: 0;
+            border-top: 1px solid rgba(148, 163, 184, 0.14);
+            padding: 12px 18px;
             display: flex;
-            flex-direction: column;
+            flex-wrap: wrap;
+            align-items: center;
             justify-content: space-between;
             gap: 12px;
-            min-height: 0;
-            overflow-y: auto;
             background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(9, 15, 29, 0.98));
         }
         .status-box {
-            padding: 14px;
-            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 9px 14px;
+            border-radius: 11px;
             border: 1px solid rgba(148, 163, 184, 0.16);
             background: rgba(15, 23, 42, 0.72);
         }
@@ -417,29 +435,28 @@ HTML_PAGE = """<!DOCTYPE html>
             font-weight: 700;
             letter-spacing: 0.02em;
         }
-        .kpi { font-size: 1.55rem; font-weight: 800; margin: 10px 0 6px; line-height: 1.15; }
-        .desc { font-size: 0.85rem; color: #cbd5e1; line-height: 1.45; }
-        .meta-list { display: flex; flex-direction: column; gap: 7px; }
+        .kpi { font-size: 1.25rem; font-weight: 800; line-height: 1.15; }
+        .desc { font-size: 0.82rem; color: #cbd5e1; }
+        .meta-list { display: flex; flex-wrap: wrap; gap: 8px; }
         .meta-item {
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
+            flex-direction: column;
+            gap: 2px;
             background: rgba(15, 23, 42, 0.78);
             border: 1px solid rgba(148, 163, 184, 0.12);
             border-radius: 9px;
-            padding: 8px 11px;
-            font-size: 0.78rem;
+            padding: 7px 12px;
+            font-size: 0.74rem;
             color: #94a3b8;
+            min-width: 112px;
         }
-        .meta-item strong { color: #f1f5f9; font-size: 0.8rem; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 155px; }
+        .meta-item strong { color: #f1f5f9; font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 170px; }
 
-        @media (max-width: 900px) {
+        @media (max-width: 780px) {
             html, body { overflow: auto; }
-            .app-shell { height: auto; min-height: 100dvh; }
-            .unified-card { grid-template-columns: 1fr; }
-            .media-stage { min-height: 260px; aspect-ratio: 16 / 9; }
-            .result-pane { border-left: none; border-top: 1px solid rgba(148, 163, 184, 0.14); }
+            .app-shell { height: auto; min-height: 100dvh; padding: 12px; }
+            .camera-frame { height: auto; width: 100%; }
+            .result-pane { flex-direction: column; align-items: stretch; }
         }
     </style>
 </head>
@@ -505,21 +522,26 @@ HTML_PAGE = """<!DOCTYPE html>
 
         <div class="unified-card">
             <div class="media-stage">
-                <div id="previewPlaceholder" class="placeholder">
-                    Preview kamera landscape <strong>640 &times; 480 px</strong> (<strong>ESP32-CAM</strong> atau <strong>Kamera Laptop</strong>) akan tampil di area ini.
+                <div class="camera-frame">
+                    <div id="previewPlaceholder" class="placeholder">
+                        Preview kamera <strong>640 &times; 480 px (4:3)</strong><br>
+                        (<strong>ESP32-CAM</strong> atau <strong>Kamera Laptop</strong>) akan tampil pas di tengah.
+                    </div>
+                    <video id="laptopVideo" autoplay playsinline muted></video>
+                    <img id="previewImg" alt="Preview Kamera">
                 </div>
-                <video id="laptopVideo" autoplay playsinline muted></video>
-                <img id="previewImg" alt="Preview Kamera">
             </div>
 
             <div id="resultCard" class="result-pane">
                 <div class="status-box">
                     <span class="badge" style="background:#1e293b;color:#94a3b8;border:1px solid #334155;">Siap Deteksi</span>
-                    <div class="kpi" style="color:#94a3b8;">Menunggu Foto</div>
-                    <div class="desc">Klik <strong>Ambil Foto &amp; Prediksi</strong> atau <strong>Pantau 5 dtk</strong> (resolusi panduan 640&times;480 px).</div>
+                    <div>
+                        <div class="kpi" style="color:#94a3b8;">Menunggu Foto</div>
+                        <div class="desc">Klik <strong>Ambil Foto &amp; Prediksi</strong> atau <strong>Pantau 5 dtk</strong>.</div>
+                    </div>
                 </div>
                 <div class="meta-list">
-                    <div class="meta-item"><span>Resolusi</span><strong>-</strong></div>
+                    <div class="meta-item"><span>Resolusi</span><strong>640 &times; 480 px</strong></div>
                     <div class="meta-item"><span>Waktu Proses</span><strong>-</strong></div>
                     <div class="meta-item"><span>LED ESP32</span><strong>Otomatis</strong></div>
                     <div class="meta-item"><span>Sumber</span><strong>192.168.4.1</strong></div>
@@ -664,8 +686,10 @@ HTML_PAGE = """<!DOCTYPE html>
             resultCard.innerHTML = `
                 <div class="status-box" style="background:${bgTint};border-color:${bdTint};">
                     <span class="badge" style="background:${col}22;color:${col};border:1px solid ${col};">${sourceLabel}</span>
-                    <div class="kpi" style="color:${col};">${data.predicted_class}</div>
-                    <div class="desc">${statusDesc}</div>
+                    <div>
+                        <div class="kpi" style="color:${col};">${data.predicted_class}</div>
+                        <div class="desc">${statusDesc}</div>
+                    </div>
                 </div>
 
                 <div class="meta-list">
