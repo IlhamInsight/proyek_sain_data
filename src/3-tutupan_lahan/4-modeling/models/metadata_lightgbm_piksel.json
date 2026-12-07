@@ -3,16 +3,18 @@
   "nama_model": "LightGBM Pixel Classifier (Tuned & Regularized - 10m Resolution)",
   "paradigma": "1 Model Tunggal Teroptimasi Tingkat Piksel 10m",
   "arsitektur": "Histogram-Based Gradient Boosted Decision Tree (LightGBM)",
+  "penyeimbang_data": "Tidak digunakan (distribusi kelas alami 16.1%-23.7%, class_weight=None)",
   "hiperparameter": {
     "n_estimators": 120,
-    "learning_rate": 0.05,
+    "learning_rate": 0.1,
     "max_depth": 6,
     "num_leaves": 20,
     "min_child_samples": 35,
     "subsample": 0.8,
     "colsample_bytree": 0.8,
     "reg_alpha": 0.2,
-    "reg_lambda": 1.5
+    "reg_lambda": 1.5,
+    "class_weight": null
   },
   "jumlah_fitur": 12,
   "daftar_fitur": [
@@ -57,6 +59,8 @@
     }
   },
   "total_piksel_latih": 8429,
-  "rata_rata_akurasi_cv": 0.9512402716031131,
-  "standar_deviasi_cv": 0.005526913270827394
+  "rata_rata_akurasi_cv": 0.9659508396957314,
+  "standar_deviasi_cv": 0.004303632985327563,
+  "rata_rata_balanced_acc_cv": 0.9648160679197062,
+  "rata_rata_macro_f1_cv": 0.9651580076491015
 }

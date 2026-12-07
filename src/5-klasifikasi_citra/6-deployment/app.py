@@ -1,6 +1,7 @@
+import base64
 import io
-import time
 import json
+import time
 from pathlib import Path
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.responses import HTMLResponse
@@ -9,6 +10,7 @@ from PIL import Image, ImageOps
 import numpy as np
 import joblib
 from feature_extraction import FEATURE_COLUMNS, extract_image_features
+from ui_rapiin import render_rapiin_page
 
 app = FastAPI(
     title="Footwear Tidiness Classifier API",
@@ -99,86 +101,63 @@ def predict_pil_image(image: Image.Image) -> dict:
     }
 
 
+SAMPLE_DIR = CURRENT_DIR.parent / "2-data_understanding" / "data"
+SAMPLE_IMAGES = {
+    "rapi": SAMPLE_DIR / "RAPI" / "Kelompok 2" / "IMG_20261104_122311.jpg",
+    "tidak-rapi": SAMPLE_DIR / "BERANTAKAN" / "Kelompok 2" / "IMG_20261104_122321.jpg",
+}
+
+
+def has_sample_images() -> bool:
+    return all(path.is_file() for path in SAMPLE_IMAGES.values())
+
+
+def predict_sample_image(kind: str) -> dict:
+    """Jalankan inferensi nyata pada berkas contoh uji (Kelompok 2) untuk tombol Simulasi."""
+    key = kind.strip().lower()
+    if key not in SAMPLE_IMAGES:
+        raise HTTPException(status_code=404, detail="Jenis simulasi harus 'rapi' atau 'tidak-rapi'.")
+    sample_path = SAMPLE_IMAGES[key]
+    if not sample_path.is_file():
+        raise HTTPException(status_code=404, detail="Berkas sampel uji lokal tidak tersedia.")
+    if model is None or scaler is None:
+        raise HTTPException(status_code=500, detail="Model atau Scaler belum dimuat di server.")
+
+    start_time = time.time()
+    with Image.open(sample_path) as image:
+        image.load()
+        result = predict_pil_image(image)
+        preview = ImageOps.exif_transpose(image).convert("RGB")
+        preview.thumbnail((640, 480), Image.Resampling.LANCZOS)
+        buf = io.BytesIO()
+        preview.save(buf, format="JPEG", quality=88)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+    latency_ms = (time.time() - start_time) * 1000
+    return {
+        "filename": f"Kelompok 2/{sample_path.name}",
+        "image_size": result["image_size"],
+        "image_data_uri": f"data:image/jpeg;base64,{b64}",
+        "predicted_class": result["predicted_class"],
+        "label": result["label"],
+        "confidence": round(result["confidence"], 4),
+        "class_probabilities": {
+            "Rapi (Tidy)": round(result["prob_rapi"], 4),
+            "Tidak Rapi (Berantakan)": round(result["prob_berantakan"], 4),
+        },
+        "inference_latency_ms": round(latency_ms, 2),
+        "status": "success",
+    }
+
+
 @app.get("/", response_class=HTMLResponse)
 def index():
-    return """
-    <!DOCTYPE html>
-    <html lang="id">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Sistem Pemantau Kerapian Alas Kaki</title>
-        <style>
-            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #0f172a; color: #f8fafc; padding: 2rem; }
-            .container { max-width: 650px; margin: 0 auto; background: #1e293b; padding: 2rem; border-radius: 12px; border: 1px solid #334155; }
-            h1 { font-size: 1.5rem; margin-bottom: 0.5rem; color: #38bdf8; }
-            p { color: #94a3b8; font-size: 0.95rem; }
-            .dropzone { border: 2px dashed #475569; padding: 2rem; text-align: center; border-radius: 8px; margin: 1.5rem 0; cursor: pointer; }
-            .btn { background: #0284c7; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 6px; font-weight: 600; cursor: pointer; }
-            .btn:hover { background: #0369a1; }
-            #preview { max-width: 100%; max-height: 250px; margin-top: 1rem; border-radius: 6px; display: none; }
-            #result { margin-top: 1.5rem; padding: 1rem; border-radius: 8px; background: #0f172a; display: none; border: 1px solid #334155; }
-        </style>
-    </head>
-    <body>
-        <div class="container">
-            <h1>Deteksi Kerapian Sandal & Sepatu</h1>
-            <p>Unggah foto rak atau lantai alas kaki untuk memverifikasi tingkat kerapian secara otomatis (Hybrid Classical + Multi-View Vision + Mirror TTA).</p>
-            <input type="file" id="imageInput" accept="image/*" style="display: none;">
-            <div class="dropzone" onclick="document.getElementById('imageInput').click()">
-                Klik di sini untuk memilih gambar sandal/sepatu
-            </div>
-            <center><img id="preview"></center>
-            <center><button class="btn" id="analyzeBtn" onclick="analyzeImage()" style="display: none;">Analisis Kerapian</button></center>
-            <div id="result"></div>
-        </div>
-        <script>
-            const input = document.getElementById('imageInput');
-            const preview = document.getElementById('preview');
-            const analyzeBtn = document.getElementById('analyzeBtn');
-            const resultDiv = document.getElementById('result');
+    return render_rapiin_page(mode="deployment", has_samples=has_sample_images())
 
-            input.onchange = e => {
-                const [file] = input.files;
-                if (file) {
-                    preview.src = URL.createObjectURL(file);
-                    preview.style.display = 'block';
-                    analyzeBtn.style.display = 'inline-block';
-                    resultDiv.style.display = 'none';
-                }
-            };
 
-            async function analyzeImage() {
-                const file = input.files[0];
-                if (!file) return;
-                const formData = new FormData();
-                formData.append('file', file);
-                resultDiv.style.display = 'block';
-                resultDiv.innerHTML = 'Memproses analisis visi komputer hibrida...';
-
-                try {
-                    const res = await fetch('/api/v1/predict', { method: 'POST', body: formData });
-                    const data = await res.json();
-                    if (res.ok) {
-                        const statusColor = data.predicted_class.includes('Rapi') && !data.predicted_class.includes('Tidak') ? '#4ade80' : '#f87171';
-                        resultDiv.innerHTML = `
-                            <h3 style="color: ${statusColor}; margin-top: 0;">Hasil: ${data.predicted_class}</h3>
-                            <p><strong>Tingkat Keyakinan:</strong> ${(data.confidence * 100).toFixed(2)}%</p>
-                            <p><strong>Probabilitas Rapi:</strong> ${(data.class_probabilities['Rapi (Tidy)'] * 100).toFixed(2)}%</p>
-                            <p><strong>Probabilitas Berantakan:</strong> ${(data.class_probabilities['Tidak Rapi (Berantakan)'] * 100).toFixed(2)}%</p>
-                            <p><strong>Waktu Inferensi:</strong> ${data.inference_latency_ms.toFixed(1)} ms</p>
-                        `;
-                    } else {
-                        resultDiv.innerHTML = `<span style="color: #ef4444;">Error: ${data.detail || 'Gagal memproses gambar'}</span>`;
-                    }
-                } catch(err) {
-                    resultDiv.innerHTML = `<span style="color: #ef4444;">Error: ${err.message}</span>`;
-                }
-            }
-        </script>
-    </body>
-    </html>
-    """
+@app.post("/api/v1/sample-predict/{kind}")
+def predict_sample(kind: str):
+    return predict_sample_image(kind)
 
 
 @app.get("/health")

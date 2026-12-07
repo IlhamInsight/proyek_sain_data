@@ -1,5 +1,5 @@
 {
-  "model_name": "Pipeline",
+  "model_name": "PCA + LinearDiscriminantAnalysis (Shrinkage=0.50)",
   "test_groups": [
     "kelompok 2"
   ],

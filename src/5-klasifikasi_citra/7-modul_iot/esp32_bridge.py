@@ -12,7 +12,9 @@ Spesifikasi ESP32-CAM:
 
 import json
 import socket
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Optional
 
@@ -21,23 +23,58 @@ MDNS_ESP32_URL = "http://shoesense-cam.local"
 UDP_DISCOVERY_PORT = 4210
 UDP_DISCOVERY_MESSAGE = b"SHOESENSE_DISCOVER"
 
+# Bypass proxy sistem/kampus agar koneksi lokal ke 192.168.4.1 / LAN tidak nyasar ke proxy
+_NO_PROXY_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+_HOST_IP_CACHE: dict[str, tuple[str, float]] = {}
+_HOST_CACHE_TTL_SEC = 30.0
+
+
+def _resolve_fast_base(base_url: str) -> str:
+    """Cache resolusi mDNS (.local -> IPv4) agar /capture dan /led tidak DNS lookup berulang."""
+    parsed = urllib.parse.urlparse(base_url)
+    host = parsed.hostname
+    if not host or not host.endswith(".local"):
+        return base_url
+    now = time.monotonic()
+    cached = _HOST_IP_CACHE.get(host)
+    if cached and (now - cached[1]) < _HOST_CACHE_TTL_SEC:
+        ip = cached[0]
+    else:
+        try:
+            ip = socket.gethostbyname(host)
+            _HOST_IP_CACHE[host] = (ip, now)
+        except OSError:
+            return base_url
+    port_part = f":{parsed.port}" if parsed.port else ""
+    return f"{parsed.scheme}://{ip}{port_part}"
+
 
 def normalize_esp32_url(url: Optional[str]) -> str:
-    """Menormalisasi alamat URL ESP32-CAM (menambahkan skema http:// dan menghapus trailing slash)."""
+    """Menormalisasi alamat URL ESP32-CAM (menambahkan http://, menghapus trailing slash & suffix endpoint)."""
     cleaned = (url or "").strip()
     if not cleaned:
         return DEFAULT_ESP32_URL
     if not cleaned.startswith(("http://", "https://")):
         cleaned = f"http://{cleaned}"
-    return cleaned.rstrip("/")
+    cleaned = cleaned.rstrip("/")
+    for suffix in ("/capture", "/status", "/led"):
+        if cleaned.lower().endswith(suffix):
+            cleaned = cleaned[: -len(suffix)].rstrip("/")
+            break
+    return cleaned or DEFAULT_ESP32_URL
 
 
-def get_esp32_status(esp32_url: str = DEFAULT_ESP32_URL, timeout: float = 2.5) -> dict:
+def get_esp32_status(esp32_url: str = DEFAULT_ESP32_URL, timeout: float = 3.5) -> dict:
     """Memanggil GET {esp32_url}/status dan mengembalikan JSON status kamera."""
     base = normalize_esp32_url(esp32_url)
-    req = urllib.request.Request(f"{base}/status", headers={"User-Agent": "ShoeSenseClient/1.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
+    fast_base = _resolve_fast_base(base)
+    req = urllib.request.Request(f"{fast_base}/status", headers={"User-Agent": "ShoeSenseClient/1.0"})
+    try:
+        with _NO_PROXY_OPENER.open(req, timeout=timeout) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        _HOST_IP_CACHE.clear()
+        raise
     if isinstance(data, dict):
         data.setdefault("url", base)
     return data
@@ -124,24 +161,30 @@ def discover_esp32(timeout: float = 1.5) -> dict:
     }
 
 
-def capture_esp32_jpeg(esp32_url: str = DEFAULT_ESP32_URL, timeout: float = 6.0) -> bytes:
+def capture_esp32_jpeg(esp32_url: str = DEFAULT_ESP32_URL, timeout: float = 12.0) -> bytes:
     """Mengambil 1 foto JPEG terbaru dari GET {esp32_url}/capture."""
     base = normalize_esp32_url(esp32_url)
-    req = urllib.request.Request(f"{base}/capture", headers={"User-Agent": "ShoeSenseClient/1.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        data = resp.read()
+    fast_base = _resolve_fast_base(base)
+    req = urllib.request.Request(f"{fast_base}/capture", headers={"User-Agent": "ShoeSenseClient/1.0"})
+    try:
+        with _NO_PROXY_OPENER.open(req, timeout=timeout) as resp:
+            data = resp.read()
+    except Exception:
+        _HOST_IP_CACHE.clear()
+        raise
     if not data or len(data) < 100:
         raise ValueError("Data gambar dari ESP32-CAM kosong atau terlalu kecil.")
     return data
 
 
-def set_esp32_led(esp32_url: str = DEFAULT_ESP32_URL, state_on: bool = False, timeout: float = 2.5) -> dict:
+def set_esp32_led(esp32_url: str = DEFAULT_ESP32_URL, state_on: bool = False, timeout: float = 3.0) -> dict:
     """Mengontrol LED indikator belakang ESP32 via GET {esp32_url}/led?state=on|off."""
     base = normalize_esp32_url(esp32_url)
+    fast_base = _resolve_fast_base(base)
     state_str = "on" if state_on else "off"
-    req = urllib.request.Request(f"{base}/led?state={state_str}", headers={"User-Agent": "ShoeSenseClient/1.0"})
+    req = urllib.request.Request(f"{fast_base}/led?state={state_str}", headers={"User-Agent": "ShoeSenseClient/1.0"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _NO_PROXY_OPENER.open(req, timeout=timeout) as resp:
             body = resp.read().decode("utf-8", errors="ignore").strip()
         return {"ok": True, "led_state": state_str, "url": f"{base}/led?state={state_str}", "response": body}
     except Exception as exc:

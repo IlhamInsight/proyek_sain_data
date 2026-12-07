@@ -1,0 +1,113 @@
+{
+  "classifier_final": {
+    "model": "Logistic Regression (Regularisasi L2)",
+    "C": 0.5,
+    "train_accuracy_mean": 0.787180521443825,
+    "cv_accuracy": 0.8041958041958042,
+    "cv_balanced_accuracy": 0.8051801801801801,
+    "cv_macro_f1": 0.8041958041958042,
+    "train_val_gap": -0.017015282751979166,
+    "selection_score": 0.8041958041958042
+  },
+  "classifier_c_tuning": [
+    {
+      "C": 0.05,
+      "train_accuracy_mean": 0.7579570040587544,
+      "cv_accuracy": 0.7762237762237763,
+      "cv_balanced_accuracy": 0.7764394829612221,
+      "cv_macro_f1": 0.7761252446183953,
+      "train_val_gap": -0.018266772165021816,
+      "selection_score": 0.7761252446183953
+    },
+    {
+      "C": 0.1,
+      "train_accuracy_mean": 0.775652497845005,
+      "cv_accuracy": 0.7902097902097902,
+      "cv_balanced_accuracy": 0.790442616529573,
+      "cv_macro_f1": 0.7901174168297456,
+      "train_val_gap": -0.014557292364785201,
+      "selection_score": 0.7901174168297456
+    },
+    {
+      "C": 0.25,
+      "train_accuracy_mean": 0.7862956003447993,
+      "cv_accuracy": 0.8006993006993007,
+      "cv_balanced_accuracy": 0.8013121817469644,
+      "cv_macro_f1": 0.800677369264064,
+      "train_val_gap": -0.014403700354501447,
+      "selection_score": 0.800677369264064
+    },
+    {
+      "C": 0.5,
+      "train_accuracy_mean": 0.787180521443825,
+      "cv_accuracy": 0.8041958041958042,
+      "cv_balanced_accuracy": 0.8051801801801801,
+      "cv_macro_f1": 0.8041958041958042,
+      "train_val_gap": -0.017015282751979166,
+      "selection_score": 0.8041958041958042
+    },
+    {
+      "C": 1.0,
+      "train_accuracy_mean": 0.7871765883071485,
+      "cv_accuracy": 0.7972027972027972,
+      "cv_balanced_accuracy": 0.7979338033685859,
+      "cv_macro_f1": 0.7971928794992176,
+      "train_val_gap": -0.010026208895648647,
+      "selection_score": 0.7971928794992176
+    },
+    {
+      "C": 2.0,
+      "train_accuracy_mean": 0.785394912045881,
+      "cv_accuracy": 0.7867132867132867,
+      "cv_balanced_accuracy": 0.7875538582060322,
+      "cv_macro_f1": 0.7867106791368665,
+      "train_val_gap": -0.0013183746674056973,
+      "selection_score": 0.7867106791368665
+    }
+  ],
+  "classifier_fold_metrics": [
+    {
+      "fold": 1,
+      "val_days": 58,
+      "train_accuracy": 0.7743362831858407,
+      "val_accuracy": 0.8448275862068966,
+      "val_macro_f1": 0.7827715355805243
+    },
+    {
+      "fold": 2,
+      "val_days": 57,
+      "train_accuracy": 0.7733333333333333,
+      "val_accuracy": 0.8596491228070176,
+      "val_macro_f1": 0.8421052631578947
+    },
+    {
+      "fold": 3,
+      "val_days": 57,
+      "train_accuracy": 0.7422222222222222,
+      "val_accuracy": 0.8421052631578947,
+      "val_macro_f1": 0.8347826086956522
+    },
+    {
+      "fold": 4,
+      "val_days": 57,
+      "train_accuracy": 0.8222222222222222,
+      "val_accuracy": 0.7368421052631579,
+      "val_macro_f1": 0.7199475925319359
+    },
+    {
+      "fold": 5,
+      "val_days": 57,
+      "train_accuracy": 0.8237885462555066,
+      "val_accuracy": 0.7368421052631579,
+      "val_macro_f1": 0.728485233407431
+    }
+  ],
+  "regressor_final": {
+    "model": "HuberRegressor",
+    "epsilon": 1.35,
+    "cv_r2": 0.7387452232965048,
+    "cv_rmse": 0.003202760154997724,
+    "cv_mae": 0.0023831879270157673,
+    "cv_mape_pct": 8.595494608402639
+  }
+}

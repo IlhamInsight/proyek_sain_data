@@ -1,6 +1,6 @@
 {
-  "best_classifier": "LogReg_L2",
-  "best_regressor": "HuberRegressor",
+  "best_classifier": "Logistic Regression (Regularisasi L2)",
+  "best_regressor": "Huber Regressor",
   "co_threshold_mol_m2": 0.0290234135041208,
   "train_samples": 286,
   "test_samples": 72,

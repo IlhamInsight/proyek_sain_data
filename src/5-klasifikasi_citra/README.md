@@ -2,11 +2,7 @@
 
 Pipeline klasifikasi citra menggunakan dataset yang dikelola terpusat di `src/5-klasifikasi_citra/2-data_understanding/data/RAPI` dan `src/5-klasifikasi_citra/2-data_understanding/data/BERANTAKAN`.
 
-Jalankan seluruh tahapan dari folder `src/5-klasifikasi_citra`:
-
-```powershell
-python run_pipeline.py
-```
+Jalankan seluruh tahapan secara berurutan melalui notebook `.ipynb` mandiri pada masing-masing folder (`1-business_understanding/1-business.ipynb` → `2-data_understanding/1-data_understanding.ipynb` → `3-data_preparation/1-data_preparation.ipynb` → `4-modeling/1-modeling.ipynb` → `5-evaluation/1-evaluation.ipynb` → `6-deployment/1-deployment.ipynb`).
 
 ## Ringkasan Metodologi Sains Data Hibrida (0% Data Leakage & Anti-Overfitting)
 
@@ -19,11 +15,12 @@ python run_pipeline.py
 2. **Pembagian Data Berbasis Kelompok (*Group-Independent Split*):**
    * **Pengujian (`Unseen Test Set`):** `Kelompok 2` (15 citra Rapi + 15 citra Berantakan = **30 citra**).
    * **Pengembangan (`Development Set`):** 6 kelompok lainnya (**120 citra unik** setelah deduplikasi hash SHA-256 terhadap 3 berkas identik dan 4 koreksi label terverifikasi).
-3. **Penyetaraan Blok Fitur, Regularisasi Shrinkage, & *Mirror TTA*:**
-   * **`ColumnTransformer` Dua Cabang (`_make_block_scaler()`):** Menyetarakan blok 79 fitur klasik (`PowerTransformer` Yeo-Johnson + L2, bobot `0,35`) dan blok 3.712 fitur deep (`StandardScaler` + L2, bobot `0,65`), di-*fit* murni di dalam *train fold*.
-   * **Validasi Ganda Lintas Kelompok:** Seleksi 8 kandidat model terregularisasi menggunakan kombinasi **5-Fold `StratifiedGroupKFold`** dan **6-Fold `LeaveOneGroupOut` (LOGO)** dengan penalti atas *Train-Val Gap* $> 10\%$, disertai **Mirror Test-Time Augmentation (TTA)** saat inferensi.
+3. **Penyetaraan Blok Fitur, Penyeimbangan Data, Optimasi Shrinkage, & *Mirror TTA*:**
+   * **Penyeimbangan Data (`Data Balancing`):** **Horizontal Flip Augmentation (2x)** memperbanyak `120` citra unik Development (`66 Berantakan : 54 Rapi`) menjadi `240` sampel, dilengkapi **`priors=[0.5, 0.5]`** pada LDA agar kedua kelas memiliki bobot prior seimbang `50:50`.
+   * **`ColumnTransformer` Dua Cabang:** Menyetarakan blok 79 fitur klasik (`PowerTransformer` Yeo-Johnson + L2, bobot `0,35`) dan blok 3.712 fitur deep (`StandardScaler` + L2, bobot `0,65`), di-*fit* murni di dalam *train fold*.
+   * **Optimasi Hiperparameter Lintas Kelompok:** Pencarian `shrinkage` LDA pada grid `[0.40, 0.50, 0.60, 0.75, 0.90]` menggunakan kombinasi **5-Fold `StratifiedGroupKFold`** dan **6-Fold `LeaveOneGroupOut` (LOGO)** dengan penalti atas *Train-Val Gap* `> 10%`, disertai **Mirror Test-Time Augmentation (TTA)** saat inferensi.
 4. **Hasil Terverifikasi:**
-   * Model terpilih: **`Shrinkage_LDA`** (`Pipeline(PCA(), LinearDiscriminantAnalysis(solver='lsqr', shrinkage=0.50, priors=[0.5, 0.5]))`).
+   * Model terpilih: **Principal Component Analysis + Linear Discriminant Analysis with Shrinkage** (`Pipeline(PCA(random_state=42), LinearDiscriminantAnalysis(solver='lsqr', shrinkage=0.50, priors=[0.5, 0.5]))`).
    * **5-Fold Group CV Accuracy:** **`93,35%`** (**Macro-F1:** **`92,41%`**, **Train-Val Gap:** **`6,65%`**).
    * **6-Fold Leave-One-Group-Out (LOGO) Accuracy:** **`93,33%`** (`112/120` citra benar, **LOGO Macro-F1:** **`93,29%`**).
    * **Unseen Test Set (`Kelompok 2`, 30 citra):** **Accuracy:** **`83,33%`** (`25/30` benar) | **Macro-F1:** **`83,31%`** *(melampaui target $\ge 83\%$)* | **ROC-AUC:** **`0,9378`**.

@@ -1,6 +1,16 @@
 {
-  "best_classifier": "LogReg_L2",
-  "best_regressor": "HuberRegressor",
+  "best_classifier": "Logistic Regression (Regularisasi L2)",
+  "best_classifier_params": {
+    "C": 0.5,
+    "penalty": "l2",
+    "class_weight": null,
+    "max_iter": 1000
+  },
+  "best_regressor": "Huber Regressor",
+  "best_regressor_params": {
+    "epsilon": 1.35,
+    "max_iter": 500
+  },
   "co_threshold_mol_m2": 0.0290234135041208,
   "class_names": [
     "Baik / Normal",
@@ -22,6 +32,10 @@
   ],
   "train_samples": 286,
   "test_samples": 72,
+  "train_class_distribution": {
+    "Baik / Normal (0)": 143,
+    "Waspada / Tinggi (1)": 143
+  },
   "train_date_range": [
     "2025-09-07",
     "2026-06-19"
@@ -34,9 +48,9 @@
     "CO": 0.02949330842716379,
     "NO2": 2.2271499390232106e-05,
     "SO2": 8.349418825974748e-05,
-    "CO_roll3": 0.02950048023525144,
-    "CO_roll7": 0.029483962564943917,
+    "CO_roll3": 0.029500480235251408,
+    "CO_roll7": 0.029483962564943872,
     "NO2_roll3": 2.2198036829806694e-05,
-    "SO2_roll3": 8.350937270575064e-05
+    "SO2_roll3": 8.350937270574307e-05
   }
 }
