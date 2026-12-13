@@ -19,16 +19,27 @@ Repositori ini memuat kumpulan proyek dan penelitian **Proyek Sains Data (*Data 
 
 ## Daftar Proyek dalam Repositori
 
-1. **Tugas 1 — Klasifikasi & Pemantauan Kualitas Udara Desa Mendenrejo (`src/1-kualitas_udara`)**
-   * Akuisisi data satelit Sentinel-5P, pemahaman serta pembersihan data deret waktu + TSFEL, klasifikasi status kualitas udara (`LogReg_L2`) & regresi konsentrasi CO (`HuberRegressor`), evaluasi kronologis, hingga deployment FastAPI + Docker (Port `8017`).
+Repositori ini berisi **5 proyek utama** yang mencakup domain data tabular deret waktu, geospasial satelit, audio wicara, hingga citra & IoT:
+
+1. **Tugas 1 — Pemantauan & Prediksi Kualitas Udara Desa Mendenrejo (`src/1-kualitas_udara`)**
+   * **Apa yang dikerjakan:** Mengolah data konsentrasi karbon monoksida ($CO$) deret waktu dari satelit **Sentinel-5P** untuk memantau dan memprediksi kondisi udara esok hari di wilayah Desa Mendenrejo.
+   * **Apa yang dibuat:** Ekstraksi fitur deret waktu (`TSFEL`), model klasifikasi status udara (`LogReg_L2`: `Baik / Normal` vs `Waspada / Tinggi`) dan regresi konsentrasi CO (`HuberRegressor`), serta aplikasi web & REST API **FastAPI + Docker** pada **Port `8017`**.
+
 2. **Tugas 2 — Klasifikasi Lahan Sawah vs Bukan Sawah Sentinel-2A (`src/2-klasifikasi_lahan`)**
-   * Akuisisi citra Sentinel-2A, eksplorasi fitur spektral, *feature engineering* (11 fitur), pemodelan `LightGBM`, evaluasi pada *test set*, dan deployment FastAPI + Docker (Port `8018`).
-3. **Tugas UTS — Pemetaan Tutupan Lahan Sentinel-2 Jawa Timur (`src/3-tutupan_lahan`)**
-   * Implementasi siklus penuh 6 tahap CRISP-DM untuk klasifikasi 5 kelas tutupan lahan (Bangunan, Lahan Pertanian, Perairan, Hutan Daratan, Hutan Mangrove) dengan `LightGBM` (`Test OA = 97,01%`) beserta aplikasi *deployment* interaktif Streamlit + Leaflet & Docker (Port **`8019`**).
-4. **Tugas 4 (Project Akhir) — Speech Emotion Recognition (SER) Berbasis Affective Computing pada Dataset RAVDESS (`src/4-pengolahan_suara`)**
-   * Sistem pengenalan emosi manusia dari sinyal suara vokal (*Audio/Speech*) untuk **8 kelas emosi** dengan pendekatan dua pilar: **Master Hybrid Soft-Voting Ensemble (RBF-SVM + Deep MLP)** untuk inferensi produksi microservice real-time (**FastAPI pada Port `8027`**) dan **Attention-based CRNN (2D-CNN + Bi-LSTM + Multi-Head Self-Attention)** sebagai benchmark deep learning sekuensial temporal, didukung strategi **Hybrid Class Balancing**, **Speaker-Independent Validation**, dan **Normalisasi Invarian CMVN**.
-5. **Tugas 5 — Klasifikasi Citra Kerapian Sandal & Sepatu (`src/5-klasifikasi_citra`)**
-   * Klasifikasi biner (`RAPI` vs `BERANTAKAN`) menggunakan 3.791 fitur hibrida (`79 Fitur Klasik Invarian + 3.712 Frozen Multi-View Deep Embeddings`) dengan model `Shrinkage_LDA` + *Mirror TTA* (`Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`), hingga deployment FastAPI + Web App IoT **Rapiin** (`6-deployment/modul_iot/app_esp32.py`, Port **`8034`**, plus REST API `app.py` Port **`8016`** & Docker).
+   * **Apa yang dikerjakan:** Membedakan area lahan persawahan dan non-sawah dari citra multispektral satelit **Sentinel-2A** menggunakan band optik (`B02, B03, B04, B08`) dan fitur turunan spektral (`11 fitur`).
+   * **Apa yang dibuat:** Pipeline klasifikasi biner berbasis **`LightGBM`** beserta dashboard web & endpoint prediksi gambar/GeoTIFF **FastAPI + Docker** pada **Port `8018`**.
+
+3. **Tugas UTS — Pemetaan Tutupan Lahan Jawa Timur Sentinel-2 (`src/3-tutupan_lahan` | Repo Deploy: [`klasifikasi-tutupan-lahan`](https://github.com/IlhamInsight/klasifikasi-tutupan-lahan))**
+   * **Apa yang dikerjakan:** Memetakan **5 kelas tutupan lahan** Provinsi Jawa Timur (*Bangunan, Lahan Pertanian, Perairan, Hutan Daratan, Hutan Mangrove*) dari citra satelit **Sentinel-2 L2A** (12 band spektral + indeks NDVI/NDWI/NDBI).
+   * **Apa yang dibuat:** Model **`LightGBM`** terkalibrasi (`Test OA = 97,01%`) serta **Dashboard Web GIS interaktif Streamlit + Peta Leaflet** dalam **Docker** pada **Port `8019`** untuk analisis *scene* GeoTIFF maupun unggahan citra.
+
+4. **Tugas 4 (Project Akhir) — Pengenalan Emosi Suara Manusia / Speech Emotion Recognition (`src/4-pengolahan_suara` | Repo Deploy: [`klasifikasi-suara`](https://github.com/IlhamInsight/klasifikasi-suara))**
+   * **Apa yang dikerjakan:** Mengenali **8 emosi dasar manusia** (*Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, Surprised*) dari rekaman suara/audio wicara berbasis dataset **RAVDESS** (`1.440` file `.wav`, `24` aktor) lengkap dengan pemetaan psikometri *Arousal–Valence*.
+   * **Apa yang dibuat:** Pipeline pra-pemrosesan audio & penyeimbangan data (*Hybrid Class Balancing*), model produksi **Master Hybrid Soft-Voting Ensemble (RBF-SVM + Deep MLP)** dengan `845` fitur akustik invarian mikrofon (CMVN), benchmark **Attention-based CRNN**, serta **Web Dashboard interaktif + REST API FastAPI** terkemas **Docker** pada **Port `8027`**.
+
+5. **Tugas 5 — Rapiin: Klasifikasi Kerapian Sandal & Sepatu Berbasis Citra & IoT (`src/5-klasifikasi_citra` | Repo Deploy: [`klasifikasi-penataan-alas-kaki`](https://github.com/IlhamInsight/klasifikasi-penataan-alas-kaki))**
+   * **Apa yang dikerjakan:** Mendeteksi kondisi penataan rak sandal/sepatu secara otomatis ke dalam 2 kelas (**`Rapi`** vs **`Tidak Rapi / Berantakan`**) dari foto atau tangkapan kamera langsung.
+   * **Apa yang dibuat:** Model **`PCA + Shrinkage LDA`** (`Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`) dengan `3.791` fitur hibrida (*79 fitur klasik + 3.712 fitur MobileNetV2* + *Mirror TTA*), serta aplikasi web responsif Desktop & Mobile **Rapiin** (`ui_rapiin.py`) terintegrasi **ESP32-CAM IoT**, **Kamera Laptop / Kamera HP** (dukungan `--https`), dan **REST API FastAPI + Docker** pada **Port `8034`**.
 
 ---
 
@@ -145,9 +156,9 @@ proyek sain data/
 .\venv\Scripts\pip.exe install -r requirements.txt
 ```
 
-### 2. Menjalankan 3 Layanan Utama dengan Docker (Lokal / Server)
+### 2. Menjalankan 3 Layanan Utama di Laptop (Lokal / Docker Desktop)
 
-Pastikan **Docker Desktop** (atau Docker Engine di server) sudah menyala, lalu jalankan perintah berikut:
+Pastikan **Docker Desktop** sudah menyala, lalu jalankan layanan yang diinginkan:
 
 ```powershell
 # A. Tutupan Lahan Sentinel-2 (Streamlit GIS — Port 8019)
@@ -160,22 +171,84 @@ docker compose -f "src/4-pengolahan_suara/6-deploy/docker-compose.yml" up -d --b
 docker compose -f "src/5-klasifikasi_citra/6-deployment/docker-compose.yml" up -d --build
 ```
 
+*(Tugas 1 & 2 juga memiliki kontainer Docker masing-masing pada Port `8017` dan `8018` di `src/1-kualitas_udara/7-deployment/` serta `src/2-klasifikasi_lahan/6-deployment/`.)*
+
+Alamat akses lokal:
 * **Tutupan Lahan:** `http://localhost:8019/`
 * **Pengolahan Suara:** `http://localhost:8027/` *(Swagger UI: `/docs`, Health: `/health`, Prediksi: `POST /api/v1/predict`)*
 * **Klasifikasi Alas Kaki (`Rapiin`):** `http://localhost:8034/` *(Swagger UI: `/docs`, Health: `/health`; aktifkan `RAPIIN_HTTPS=1` di `docker-compose.yml` atau jalankan `.\venv\Scripts\python.exe "src/5-klasifikasi_citra/6-deployment/modul_iot/app_esp32.py" --https` bila ingin kamera HP langsung lewat HTTPS)*
 
-### 3. Sinkronisasi & Deploy ke 3 Repo GitHub Terpisah (Hemat Storage Server)
+---
 
-Agar server tidak ikut menyimpan dataset maupun riwayat `.git` proyek lain, ketiga folder deploy disinkronkan ke 3 repo terpisah (`klasifikasi-tutupan-lahan`, `klasifikasi-suara`, `klasifikasi-penataan-alas-kaki`):
+### 3. Menjalankan di Server Produksi (VPS / Cloud — Hemat Storage)
 
-```powershell
-# Setelah membuat 3 repo kosong di GitHub (IlhamInsight) dan push repo induk proyek_sain_data:
-.\scripts\sync_deploy_repos.ps1 -Push -CommitMessage "Sync deployment"
+Untuk menghemat *storage* server bersama, server **tidak perlu** meng-*clone* repo induk `proyek_sain_data` (yang memuat dataset, notebook, dan laporan). Cukup *clone* **3 repository deployment terpisah** (`~65 MB` total file kode + model).
+
+#### Prasyarat Server
+* Terpasang **Git**, **Docker**, dan **Docker Compose** (`docker compose version`).
+* Buka port inbound firewall/security group untuk TCP **`8019`**, **`8027`**, dan **`8034`**.
+
+#### Langkah Clone & Jalankan Container di Server
+```bash
+# 1. Buat direktori kerja di server dan clone ke-3 repo deploy
+mkdir -p ~/apps && cd ~/apps
+git clone https://github.com/IlhamInsight/klasifikasi-tutupan-lahan.git
+git clone https://github.com/IlhamInsight/klasifikasi-suara.git
+git clone https://github.com/IlhamInsight/klasifikasi-penataan-alas-kaki.git
+
+# 2. Build & jalankan masing-masing layanan di background (-d)
+docker compose -f ~/apps/klasifikasi-tutupan-lahan/docker-compose.yml up -d --build
+docker compose -f ~/apps/klasifikasi-suara/docker-compose.yml up -d --build
+docker compose -f ~/apps/klasifikasi-penataan-alas-kaki/docker-compose.yml up -d --build
+
+# 3. Verifikasi container sudah berjalan & sehat
+docker ps
 ```
 
-Di server cukup `git clone` ketiga repo ringan tersebut (`~65 MB` total), lalu saat ada update cukup `git pull && docker compose up -d --build`.
+Akses melalui browser menggunakan IP server:
+* **Tutupan Lahan:** `http://<IP_SERVER>:8019/`
+* **Pengolahan Suara:** `http://<IP_SERVER>:8027/`
+* **Rapiin (Klasifikasi Alas Kaki):** `http://<IP_SERVER>:8034/` *(Catatan: akses mikrofon browser di `8027` dan kamera HP di `8034` via IP publik membutuhkan HTTPS/reverse proxy seperti Nginx/Caddy atau `RAPIIN_HTTPS=1`.)*
 
-### 4. Menjalankan Dokumentasi Buku Interaktif MyST Markdown
+Perintah perawatan harian di server:
+```bash
+# Melihat log layanan tertentu (misal dari dalam folder repo deploy)
+docker compose logs -f
+
+# Menghentikan layanan
+docker compose down
+```
+
+---
+
+### 4. Cara Memperbarui Kode (Alur Laptop → GitHub → Server)
+
+Setiap kali Anda mengubah kode aplikasi deployment di workspace laptop (`src/3-tutupan_lahan/6-deployment`, `src/4-pengolahan_suara/6-deploy`, atau `src/5-klasifikasi_citra/6-deployment`):
+
+#### Langkah A — Push Perubahan ke Repo Induk (Di Laptop)
+```powershell
+git add .
+git commit -m "Deskripsi pembaruan kode"
+git push
+```
+
+#### Langkah B — Sinkronkan & Push ke 3 Repo Deploy GitHub (Di Laptop)
+```powershell
+powershell -ExecutionPolicy Bypass -File "scripts\sync_deploy_repos.ps1" -Push -CommitMessage "Update deployment terbaru"
+```
+Skrip [`scripts/sync_deploy_repos.ps1`](scripts/sync_deploy_repos.ps1) otomatis menyaring file sampah/notebook, menyalin aset bersih ke `..\deploy-repos\`, lalu meng-*commit* dan mem-*push* perubahan ke GitHub masing-masing repo deploy.
+
+#### Langkah C — Tarik Update & Rebuild di Server
+Masuk ke server (SSH), lalu masuk **hanya** ke folder repo yang berubah:
+```bash
+cd ~/apps/klasifikasi-suara   # ganti sesuai repo yang diperbarui
+git pull
+docker compose up -d --build
+```
+
+---
+
+### 5. Menjalankan Dokumentasi Buku Interaktif MyST Markdown
 
 ```powershell
 npx mystmd start

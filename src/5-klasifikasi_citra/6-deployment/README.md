@@ -1,31 +1,44 @@
-# Deployment & Modul IoT Rapiin: Klasifikasi Kerapian Sandal & Sepatu (Port `8034`)
+# Rapiin: Klasifikasi Kerapian Sandal & Sepatu + Modul IoT (Port `8034`)
 
-Layanan microservice **FastAPI + Uvicorn** dan Web App **Rapiin (`ShoeSense-CAM IoT`)** untuk klasifikasi kerapian alas kaki menggunakan model **PCA + Shrinkage LDA (3.791 fitur hibrida)** serta dukungan kamera **ESP32-CAM** dan **Kamera Laptop / Kamera HP**.
+## Apa yang Dikerjakan & Dibuat Proyek Ini?
+* **Mengerjakan apa:** Mendeteksi kondisi penataan rak sandal/sepatu secara otomatis ke dalam 2 kelas (**`Rapi (Tidy)`** vs **`Tidak Rapi (Berantakan)`**) menggunakan foto rak alas kaki maupun tangkapan kamera langsung.
+* **Apa yang dibuat:** Model **`PCA + Shrinkage LDA`** (`Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`) berbasis `3.791` fitur hibrida (*79 fitur klasik invarian + 3.712 fitur MobileNetV2* + *EXIF & Mirror TTA*), serta Web App responsif Desktop & Mobile **Rapiin** (`ui_rapiin.py`) yang terhubung ke **ESP32-CAM IoT**, **Kamera Laptop**, dan **Kamera HP** melalui **FastAPI + Docker** pada **Port `8034`**.
 
 ---
 
-## 1. Menjalankan Layanan dengan Docker (Direkomendasikan)
+## 1. Menjalankan di Server / Docker (Direkomendasikan)
 
-Pastikan **Docker Desktop** sudah menyala, lalu jalankan dari direktori proyek:
+### A. Dari Repo Deployment Mandiri (`klasifikasi-penataan-alas-kaki`) di Server
+```bash
+# 1. Clone repo deployment di server
+git clone https://github.com/IlhamInsight/klasifikasi-penataan-alas-kaki.git
+cd klasifikasi-penataan-alas-kaki
 
-### Opsi A: Menggunakan Docker Compose
-```powershell
-docker compose -f "src/5-klasifikasi_citra/6-deployment/docker-compose.yml" up -d --build
+# 2. Build & jalankan kontainer
+docker compose up -d --build
+
+# 3. Cek status & log kontainer
+docker ps
+docker compose logs -f
 ```
 
-Untuk menghentikan layanan:
+### B. Memperbarui Layanan di Server
+Setelah pembaruan di-push dari repo induk via `sync_deploy_repos.ps1 -Push`:
+```bash
+cd klasifikasi-penataan-alas-kaki
+git pull
+docker compose up -d --build
+```
+
+### C. Dari Repo Induk (`proyek_sain_data`)
 ```powershell
+docker compose -f "src/5-klasifikasi_citra/6-deployment/docker-compose.yml" up -d --build
+
+# Untuk menghentikan layanan:
 docker compose -f "src/5-klasifikasi_citra/6-deployment/docker-compose.yml" down
 ```
 
-### Opsi B: Menggunakan Docker CLI
-```powershell
-cd "src/5-klasifikasi_citra/6-deployment"
-docker build -t rapiin-iot-classifier:latest .
-docker run -d -p 8034:8034 --name rapiin_iot_app rapiin-iot-classifier:latest
-```
-
-*Jika ingin memakai **Kamera HP** lewat IP laptop menggunakan kontainer Docker, aktifkan `-e RAPIIN_HTTPS=1` (atau ubah di `docker-compose.yml`), lalu buka `https://<IP-LAPTOP>:8034/`.*
+*Jika ingin memakai **Kamera HP** lewat IP server/laptop menggunakan kontainer Docker, aktifkan `RAPIIN_HTTPS=1` di `docker-compose.yml` (atau gunakan reverse proxy HTTPS di server), lalu buka `https://<IP-SERVER-ATAU-LAPTOP>:8034/`.*
 
 ---
 

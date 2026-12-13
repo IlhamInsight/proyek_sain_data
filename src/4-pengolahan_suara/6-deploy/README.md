@@ -1,6 +1,8 @@
-# Speech Emotion Recognition (SER) — Production Deployment
+# Speech Emotion Recognition (SER) — Production Deployment (Port `8027`)
 
-Layanan microservice produksi pengenalan emosi wicara berbasis **FastAPI + Uvicorn**, dikemas dalam kontainer **Docker & Docker Compose**, dan ditenagai oleh model **Master Hybrid Ensemble (845 Fitur Akustik Invarian CMVN)**.
+## Apa yang Dikerjakan & Dibuat Proyek Ini?
+* **Mengerjakan apa:** Mengenali **8 emosi dasar manusia** (*Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, Surprised*) dari sinyal suara wicara (*Speech/Audio*, dataset RAVDESS) lengkap dengan pemetaan psikometri *Arousal–Valence* (*Russell Circumplex*).
+* **Apa yang dibuat:** Layanan microservice **FastAPI + Uvicorn** dalam kontainer **Docker & Docker Compose** pada **Port `8027`**, berisi dashboard web interaktif (unggah audio, contoh 8 emosi, rekam mikrofon) & REST API dengan model **Master Hybrid Ensemble (RBF-SVM + Deep MLP pada 845 fitur akustik invarian CMVN)**.
 
 ---
 
@@ -19,23 +21,31 @@ Microservice ini berjalan pada **Port `8027`**:
 
 ## Cara Menjalankan Layanan
 
-### Opsi 1: Menggunakan Docker (Rekomendasi Server Produksi)
+### Opsi 1: Menjalankan & Memperbarui di Server Produksi (Docker — Direkomendasikan)
 
-Gunakan opsi ini saat aplikasi di-deploy ke server cloud atau VPS:
+Gunakan opsi ini saat aplikasi di-deploy ke server cloud atau VPS dari repo `klasifikasi-suara`:
 
-1. **Jalankan Kontainer di Latar Belakang (Background / Detached):**
+1. **Clone Repo & Jalankan Kontainer Pertama Kali:**
    ```bash
+   git clone https://github.com/IlhamInsight/klasifikasi-suara.git
+   cd klasifikasi-suara
    docker compose up --build -d
    ```
-2. **Melihat Log Server:**
+2. **Memperbarui Layanan Setelah Ada Update Kode dari GitHub:**
+   ```bash
+   cd klasifikasi-suara
+   git pull
+   docker compose up --build -d
+   ```
+3. **Melihat Log Server:**
    ```bash
    docker compose logs -f
    ```
-3. **Memeriksa Status Kesehatan Kontainer:**
+4. **Memeriksa Status Kesehatan Kontainer:**
    ```bash
    docker ps
    ```
-4. **Menghentikan Layanan:**
+5. **Menghentikan Layanan:**
    ```bash
    docker compose down
    ```
