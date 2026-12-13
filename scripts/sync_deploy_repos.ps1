@@ -201,8 +201,22 @@ foreach ($t in $Targets) {
         } else {
             Write-Host "  Status                   : Siap commit & push (jalankan dengan -Push setelah repo GitHub dibuat)" -ForegroundColor Yellow
         }
+    } elseif ($Push) {
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        $upstream = git -C $dest rev-parse --abbrev-ref --symbolic-full-name "@{u}" 2>$null
+        $hasUpstream = ($LASTEXITCODE -eq 0) -and (-not [string]::IsNullOrWhiteSpace($upstream))
+        $aheadCount = if ($hasUpstream) { git -C $dest rev-list --count "$upstream..HEAD" 2>$null } else { "1" }
+        $ErrorActionPreference = $prevEap
+
+        if (-not $hasUpstream -or [int]$aheadCount -gt 0) {
+            git -C $dest push -u origin $Branch
+            Write-Host "  Status                   : PUSHED commit lokal ke $remoteUrl ($Branch)" -ForegroundColor Green
+        } else {
+            Write-Host "  Status                   : Sudah sinkron & up-to-date dengan GitHub" -ForegroundColor DarkGray
+        }
     } else {
-        Write-Host "  Status                   : Sudah sinkron (tidak ada perubahan baru)" -ForegroundColor DarkGray
+        Write-Host "  Status                   : Sudah tersalin lokal (tambahkan -Push untuk push ke GitHub)" -ForegroundColor DarkGray
     }
 }
 
