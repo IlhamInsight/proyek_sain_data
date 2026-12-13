@@ -1,8 +1,8 @@
-# Rapiin: Klasifikasi Kerapian Sandal & Sepatu + Modul IoT (Port `8034`)
+# Rapiin: Klasifikasi Kerapian Sandal & Sepatu + Modul IoT (Port `8068`)
 
 ## Apa yang Dikerjakan & Dibuat Proyek Ini?
 * **Mengerjakan apa:** Mendeteksi kondisi penataan rak sandal/sepatu secara otomatis ke dalam 2 kelas (**`Rapi (Tidy)`** vs **`Tidak Rapi (Berantakan)`**) menggunakan foto rak alas kaki maupun tangkapan kamera langsung.
-* **Apa yang dibuat:** Model **`PCA + Shrinkage LDA`** (`Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`) berbasis `3.791` fitur hibrida (*79 fitur klasik invarian + 3.712 fitur MobileNetV2* + *EXIF & Mirror TTA*), serta Web App responsif Desktop & Mobile **Rapiin** (`ui_rapiin.py`) yang terhubung ke **ESP32-CAM IoT**, **Kamera Laptop**, dan **Kamera HP** melalui **FastAPI + Docker** pada **Port `8034`**.
+* **Apa yang dibuat:** Model **`PCA + Shrinkage LDA`** (`Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`) berbasis `3.791` fitur hibrida (*79 fitur klasik invarian + 3.712 fitur MobileNetV2* + *EXIF & Mirror TTA*), serta Web App responsif Desktop & Mobile **Rapiin** (`ui_rapiin.py`) yang terhubung ke **ESP32-CAM IoT**, **Kamera Laptop**, dan **Kamera HP** melalui **FastAPI + Docker** pada **Port `8068`**.
 
 ---
 
@@ -38,24 +38,24 @@ docker compose -f "src/5-klasifikasi_citra/6-deployment/docker-compose.yml" up -
 docker compose -f "src/5-klasifikasi_citra/6-deployment/docker-compose.yml" down
 ```
 
-*Jika ingin memakai **Kamera HP** lewat IP server/laptop menggunakan kontainer Docker, aktifkan `RAPIIN_HTTPS=1` di `docker-compose.yml` (atau gunakan reverse proxy HTTPS di server), lalu buka `https://<IP-SERVER-ATAU-LAPTOP>:8034/`.*
+*Jika ingin memakai **Kamera HP** lewat IP server/laptop menggunakan kontainer Docker, aktifkan `RAPIIN_HTTPS=1` di `docker-compose.yml` (atau gunakan reverse proxy HTTPS di server), lalu buka `https://<IP-SERVER-ATAU-LAPTOP>:8068/`.*
 
 ---
 
 ## 2. Menjalankan Secara Lokal Tanpa Docker (Python Virtual Environment)
 
 ```powershell
-# Mode HTTP lokal (http://localhost:8034/)
+# Mode HTTP lokal (http://localhost:8068/)
 .\venv\Scripts\python.exe "src/5-klasifikasi_citra/6-deployment/modul_iot/app_esp32.py"
 
-# Mode HTTPS untuk Kamera HP lewat IP laptop (https://<IP-LAPTOP>:8034/)
+# Mode HTTPS untuk Kamera HP lewat IP laptop (https://<IP-LAPTOP>:8068/)
 .\venv\Scripts\python.exe "src/5-klasifikasi_citra/6-deployment/modul_iot/app_esp32.py" --https
 ```
 
 Akses melalui browser:
-* **Web App Rapiin (ESP32-CAM & Kamera):** [http://localhost:8034/](http://localhost:8034/)
-* **Dokumentasi Interaktif API (Swagger UI):** [http://localhost:8034/docs](http://localhost:8034/docs)
-* **Status Layanan (Health Check):** [http://localhost:8034/health](http://localhost:8034/health)
+* **Web App Rapiin (ESP32-CAM & Kamera):** [http://localhost:8068/](http://localhost:8068/)
+* **Dokumentasi Interaktif API (Swagger UI):** [http://localhost:8068/docs](http://localhost:8068/docs)
+* **Status Layanan (Health Check):** [http://localhost:8068/health](http://localhost:8068/health)
 
 *(Catatan ESP32-CAM dengan Docker di Windows: di balik jaringan bridge NAT Docker Desktop, akses HTTP ke `http://192.168.4.1/capture` bekerja saat laptop terhubung ke Wi-Fi `ShoeSense-CAM`, sedangkan UDP Broadcast discovery port `4210` memerlukan eksekusi langsung Python di laptop.)*
 

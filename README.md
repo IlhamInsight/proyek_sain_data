@@ -31,15 +31,15 @@ Repositori ini berisi **5 proyek utama** yang mencakup domain data tabular deret
 
 3. **Tugas UTS — Pemetaan Tutupan Lahan Jawa Timur Sentinel-2 (`src/3-tutupan_lahan` | Repo Deploy: [`klasifikasi-tutupan-lahan`](https://github.com/IlhamInsight/klasifikasi-tutupan-lahan))**
    * **Apa yang dikerjakan:** Memetakan **5 kelas tutupan lahan** Provinsi Jawa Timur (*Bangunan, Lahan Pertanian, Perairan, Hutan Daratan, Hutan Mangrove*) dari citra satelit **Sentinel-2 L2A** (12 band spektral + indeks NDVI/NDWI/NDBI).
-   * **Apa yang dibuat:** Model **`LightGBM`** terkalibrasi (`Test OA = 97,01%`) serta **Dashboard Web GIS interaktif Streamlit + Peta Leaflet** dalam **Docker** pada **Port `8019`** untuk analisis *scene* GeoTIFF maupun unggahan citra.
+   * **Apa yang dibuat:** Model **`LightGBM`** terkalibrasi (`Test OA = 97,01%`) serta **Dashboard Web GIS interaktif Streamlit + Peta Leaflet** dalam **Docker** pada **Port `8061`** untuk analisis *scene* GeoTIFF maupun unggahan citra.
 
 4. **Tugas 4 (Project Akhir) — Pengenalan Emosi Suara Manusia / Speech Emotion Recognition (`src/4-pengolahan_suara` | Repo Deploy: [`klasifikasi-suara`](https://github.com/IlhamInsight/klasifikasi-suara))**
    * **Apa yang dikerjakan:** Mengenali **8 emosi dasar manusia** (*Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, Surprised*) dari rekaman suara/audio wicara berbasis dataset **RAVDESS** (`1.440` file `.wav`, `24` aktor) lengkap dengan pemetaan psikometri *Arousal–Valence*.
-   * **Apa yang dibuat:** Pipeline pra-pemrosesan audio & penyeimbangan data (*Hybrid Class Balancing*), model produksi **Master Hybrid Soft-Voting Ensemble (RBF-SVM + Deep MLP)** dengan `845` fitur akustik invarian mikrofon (CMVN), benchmark **Attention-based CRNN**, serta **Web Dashboard interaktif + REST API FastAPI** terkemas **Docker** pada **Port `8027`**.
+   * **Apa yang dibuat:** Pipeline pra-pemrosesan audio & penyeimbangan data (*Hybrid Class Balancing*), model produksi **Master Hybrid Soft-Voting Ensemble (RBF-SVM + Deep MLP)** dengan `845` fitur akustik invarian mikrofon (CMVN), benchmark **Attention-based CRNN**, serta **Web Dashboard interaktif + REST API FastAPI** terkemas **Docker** pada **Port `8054`**.
 
 5. **Tugas 5 — Rapiin: Klasifikasi Kerapian Sandal & Sepatu Berbasis Citra & IoT (`src/5-klasifikasi_citra` | Repo Deploy: [`klasifikasi-penataan-alas-kaki`](https://github.com/IlhamInsight/klasifikasi-penataan-alas-kaki))**
    * **Apa yang dikerjakan:** Mendeteksi kondisi penataan rak sandal/sepatu secara otomatis ke dalam 2 kelas (**`Rapi`** vs **`Tidak Rapi / Berantakan`**) dari foto atau tangkapan kamera langsung.
-   * **Apa yang dibuat:** Model **`PCA + Shrinkage LDA`** (`Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`) dengan `3.791` fitur hibrida (*79 fitur klasik + 3.712 fitur MobileNetV2* + *Mirror TTA*), serta aplikasi web responsif Desktop & Mobile **Rapiin** (`ui_rapiin.py`) terintegrasi **ESP32-CAM IoT**, **Kamera Laptop / Kamera HP** (dukungan `--https`), dan **REST API FastAPI + Docker** pada **Port `8034`**.
+   * **Apa yang dibuat:** Model **`PCA + Shrinkage LDA`** (`Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`) dengan `3.791` fitur hibrida (*79 fitur klasik + 3.712 fitur MobileNetV2* + *Mirror TTA*), serta aplikasi web responsif Desktop & Mobile **Rapiin** (`ui_rapiin.py`) terintegrasi **ESP32-CAM IoT**, **Kamera Laptop / Kamera HP** (dukungan `--https`), dan **REST API FastAPI + Docker** pada **Port `8068`**.
 
 ---
 
@@ -76,7 +76,7 @@ Dataset menggunakan **RAVDESS (*Ryerson Audio-Visual Database of Emotional Speec
   * **Top-3 Diagnostic Accuracy:** `94,79%` (273 / 288 audio).
   * **5-Fold Stratified Cross-Validation (1.440 sampel):** `Akurasi Rata-rata = 81,11%` (1.168 / 1.440 audio).
   * **Data Latih (1.152 sampel):** `Konvergensi = 100,00%`.
-  * **Deployment FastAPI (Port 8027):** Latensi end-to-end `< 85 ms` per audio wicara.
+  * **Deployment FastAPI (Port 8054):** Latensi end-to-end `< 85 ms` per audio wicara.
 
 ---
 
@@ -93,8 +93,8 @@ proyek sain data/
 │   │   └── 1-personal_data.md                         # Profil penulis pada buku MyST
 │   ├── 1-kualitas_udara/                              # Tugas 1: Kualitas Udara Sentinel-5P + Docker (Port 8017)
 │   ├── 2-klasifikasi_lahan/                           # Tugas 2: Klasifikasi Lahan Sentinel-2A + Docker (Port 8018)
-│   ├── 3-tutupan_lahan/                               # Tugas UTS: Tutupan Lahan Sentinel-2 + Docker Streamlit GIS (Port 8019)
-│   │   └── 6-deployment/                              # Layanan Streamlit + Leaflet, Dockerfile, & docker-compose.yml (Port 8019)
+│   ├── 3-tutupan_lahan/                               # Tugas UTS: Tutupan Lahan Sentinel-2 + Docker Streamlit GIS (Port 8061)
+│   │   └── 6-deployment/                              # Layanan Streamlit + Leaflet, Dockerfile, & docker-compose.yml (Port 8061)
 │   ├── 4-pengolahan_suara/                            # Tugas 4: Speech Emotion Recognition (RAVDESS)
 │   │   ├── 1-business_understading/
 │   │   │   ├── 1-business.ipynb                       # Notebook pemahaman bisnis, matematis, & arsitektur CRNN/Hybrid
@@ -118,8 +118,8 @@ proyek sain data/
 │   │   │   └── images/                                # Confusion matrix 8x8, kurva ROC/PR, & analisis sub-kelompok
 │   │   └── 6-deploy/
 │   │       ├── 1-deployment.ipynb                     # Notebook eksportasi runtime, benchmark latensi, & pemetaan afektif
-│   │       ├── app.py                                 # Layanan Mikro REST API & Web Dashboard FastAPI (Port 8027)
-│   │       ├── Dockerfile & docker-compose.yml        # Kontainerisasi layanan deployment Port 8027
+│   │       ├── app.py                                 # Layanan Mikro REST API & Web Dashboard FastAPI (Port 8054)
+│   │       ├── Dockerfile & docker-compose.yml        # Kontainerisasi layanan deployment Port 8054
 │   │       ├── uji_deploy/                            # 32 audio demo terpisah dalam 8 folder emosi diskrit
 │   │       ├── requirements.txt                       # Dependensi paket deployment
 │   │       └── models/                                # Bobot runtime (`master_hybrid_model.joblib`, FP16) & log uji
@@ -127,11 +127,11 @@ proyek sain data/
 │       ├── 1-business_understanding/
 │       │   └── 1-business.ipynb                       # Notebook tujuan bisnis, kriteria sukses, & arsitektur Rapiin
 │       ├── 2-data_understanding/ ... 5-evaluation/    # Notebook CRISP-DM klasifikasi citra MobileNetV2 & SVM
-│       └── 6-deployment/                              # Layanan Rapiin Web UI & Modul IoT ESP32-CAM (Port 8034)
+│       └── 6-deployment/                              # Layanan Rapiin Web UI & Modul IoT ESP32-CAM (Port 8068)
 │           ├── 1-deployment.ipynb                     # Notebook dokumentasi arsitektur deployment Web & IoT
 │           ├── ui_rapiin.py                           # Antarmuka Web Desktop & Mobile (ESP32-CAM / Kamera Perangkat)
 │           ├── app.py                                 # Backend FastAPI Rapiin + HTTPS (--https)
-│           ├── Dockerfile & docker-compose.yml        # Kontainerisasi layanan IoT & Web UI Port 8034
+│           ├── Dockerfile & docker-compose.yml        # Kontainerisasi layanan IoT & Web UI Port 8068
 │           └── modul_iot/                             # Firmware ESP32-CAM & backend FastAPI IoT (app_esp32.py)
 ├── .gitignore                                         # Pengecualian dataset mentah, venv, .ssl_cert, deploy-repos, cache
 ├── myst.yml                                           # Konfigurasi daftar isi (TOC) buku web MyST Markdown
@@ -140,7 +140,7 @@ proyek sain data/
 ```
 
 > **Catatan Dataset & Keamanan pada Git (`.gitignore`):**
-> Folder dataset mentah (`.wav` RAVDESS, gambar mentah ukuran besar), sertifikat SSL lokal (`.ssl_cert/`, `rapiin_ssl/`, `*.crt`), folder staging `deploy-repos/`, tangkapan kamera IoT (`6-deployment/modul_iot/captures/`), serta lingkungan virtual (`venv/`) dikecualikan di dalam `.gitignore` agar repositori tetap ringan dan aman saat di-*push* ke GitHub. Artefak model ringkas untuk runtime tetap disertakan agar layanan Docker pada port `8019`, `8027`, dan `8034` langsung siap dijalankan.
+> Folder dataset mentah (`.wav` RAVDESS, gambar mentah ukuran besar), sertifikat SSL lokal (`.ssl_cert/`, `rapiin_ssl/`, `*.crt`), folder staging `deploy-repos/`, tangkapan kamera IoT (`6-deployment/modul_iot/captures/`), serta lingkungan virtual (`venv/`) dikecualikan di dalam `.gitignore` agar repositori tetap ringan dan aman saat di-*push* ke GitHub. Artefak model ringkas untuk runtime tetap disertakan agar layanan Docker pada port `8061`, `8054`, dan `8068` langsung siap dijalankan.
 
 ---
 
@@ -161,22 +161,22 @@ proyek sain data/
 Pastikan **Docker Desktop** sudah menyala, lalu jalankan layanan yang diinginkan:
 
 ```powershell
-# A. Tutupan Lahan Sentinel-2 (Streamlit GIS — Port 8019)
+# A. Tutupan Lahan Sentinel-2 (Streamlit GIS — Port 8061)
 docker compose -f "src/3-tutupan_lahan/6-deployment/docker-compose.yml" up -d --build
 
-# B. Pengolahan Suara / SER (FastAPI — Port 8027)
+# B. Pengolahan Suara / SER (FastAPI — Port 8054)
 docker compose -f "src/4-pengolahan_suara/6-deploy/docker-compose.yml" up -d --build
 
-# C. Klasifikasi Penataan Alas Kaki & Modul IoT Rapiin (FastAPI — Port 8034)
+# C. Klasifikasi Penataan Alas Kaki & Modul IoT Rapiin (FastAPI — Port 8068)
 docker compose -f "src/5-klasifikasi_citra/6-deployment/docker-compose.yml" up -d --build
 ```
 
 *(Tugas 1 & 2 juga memiliki kontainer Docker masing-masing pada Port `8017` dan `8018` di `src/1-kualitas_udara/7-deployment/` serta `src/2-klasifikasi_lahan/6-deployment/`.)*
 
 Alamat akses lokal:
-* **Tutupan Lahan:** `http://localhost:8019/`
-* **Pengolahan Suara:** `http://localhost:8027/` *(Swagger UI: `/docs`, Health: `/health`, Prediksi: `POST /api/v1/predict`)*
-* **Klasifikasi Alas Kaki (`Rapiin`):** `http://localhost:8034/` *(Swagger UI: `/docs`, Health: `/health`; aktifkan `RAPIIN_HTTPS=1` di `docker-compose.yml` atau jalankan `.\venv\Scripts\python.exe "src/5-klasifikasi_citra/6-deployment/modul_iot/app_esp32.py" --https` bila ingin kamera HP langsung lewat HTTPS)*
+* **Tutupan Lahan:** `http://localhost:8061/`
+* **Pengolahan Suara:** `http://localhost:8054/` *(Swagger UI: `/docs`, Health: `/health`, Prediksi: `POST /api/v1/predict`)*
+* **Klasifikasi Alas Kaki (`Rapiin`):** `http://localhost:8068/` *(Swagger UI: `/docs`, Health: `/health`; aktifkan `RAPIIN_HTTPS=1` di `docker-compose.yml` atau jalankan `.\venv\Scripts\python.exe "src/5-klasifikasi_citra/6-deployment/modul_iot/app_esp32.py" --https` bila ingin kamera HP langsung lewat HTTPS)*
 
 ---
 
@@ -186,7 +186,7 @@ Untuk menghemat *storage* server bersama, server **tidak perlu** meng-*clone* re
 
 #### Prasyarat Server
 * Terpasang **Git**, **Docker**, dan **Docker Compose** (`docker compose version`).
-* Buka port inbound firewall/security group untuk TCP **`8019`**, **`8027`**, dan **`8034`**.
+* Buka port inbound firewall/security group untuk TCP **`8061`**, **`8054`**, dan **`8068`**.
 
 #### Langkah Clone & Jalankan Container di Server
 ```bash
@@ -206,9 +206,9 @@ docker ps
 ```
 
 Akses melalui browser menggunakan IP server:
-* **Tutupan Lahan:** `http://<IP_SERVER>:8019/`
-* **Pengolahan Suara:** `http://<IP_SERVER>:8027/`
-* **Rapiin (Klasifikasi Alas Kaki):** `http://<IP_SERVER>:8034/` *(Catatan: akses mikrofon browser di `8027` dan kamera HP di `8034` via IP publik membutuhkan HTTPS/reverse proxy seperti Nginx/Caddy atau `RAPIIN_HTTPS=1`.)*
+* **Tutupan Lahan:** `http://<IP_SERVER>:8061/`
+* **Pengolahan Suara:** `http://<IP_SERVER>:8054/`
+* **Rapiin (Klasifikasi Alas Kaki):** `http://<IP_SERVER>:8068/` *(Catatan: akses mikrofon browser di `8054` dan kamera HP di `8068` via IP publik membutuhkan HTTPS/reverse proxy seperti Nginx/Caddy atau `RAPIIN_HTTPS=1`.)*
 
 Perintah perawatan harian di server:
 ```bash

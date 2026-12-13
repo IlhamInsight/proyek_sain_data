@@ -8,11 +8,11 @@ penggunaan:
   1. menjalankan server lokal:
      python src/4-pengolahan_suara/6-deploy/app.py
      atau:
-     uvicorn app:app --host 0.0.0.0 --port 8027 --app-dir src/4-pengolahan_suara/6-deploy
+     uvicorn app:app --host 0.0.0.0 --port 8054 --app-dir src/4-pengolahan_suara/6-deploy
 
   2. akses di browser:
-     - antarmuka web interaktif : http://localhost:8027/
-     - dokumentasi swagger api  : http://localhost:8027/docs
+     - antarmuka web interaktif : http://localhost:8054/
+     - dokumentasi swagger api  : http://localhost:8054/docs
 """
 
 import io
@@ -2008,7 +2008,7 @@ async def serve_web_interface():
 # ==============================================================================
 
 if __name__ == "__main__":
-    port = 8027
+    port = 8054
     for i, arg in enumerate(sys.argv):
         if arg == "--port" and i + 1 < len(sys.argv):
             port = int(sys.argv[i + 1])

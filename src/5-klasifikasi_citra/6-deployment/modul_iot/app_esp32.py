@@ -181,6 +181,6 @@ def web_home():
 if __name__ == "__main__":
     run_uvicorn_cli(
         app,
-        default_port=int(os.getenv("IOT_WEB_PORT", "8034")),
+        default_port=int(os.getenv("IOT_WEB_PORT", "8068")),
         description="Jalankan Web App Rapiin (ShoeSense-CAM IoT & Kamera Laptop/HP)",
     )

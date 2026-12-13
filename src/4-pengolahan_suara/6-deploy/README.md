@@ -1,21 +1,21 @@
-# Speech Emotion Recognition (SER) — Production Deployment (Port `8027`)
+# Speech Emotion Recognition (SER) — Production Deployment (Port `8054`)
 
 ## Apa yang Dikerjakan & Dibuat Proyek Ini?
 * **Mengerjakan apa:** Mengenali **8 emosi dasar manusia** (*Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, Surprised*) dari sinyal suara wicara (*Speech/Audio*, dataset RAVDESS) lengkap dengan pemetaan psikometri *Arousal–Valence* (*Russell Circumplex*).
-* **Apa yang dibuat:** Layanan microservice **FastAPI + Uvicorn** dalam kontainer **Docker & Docker Compose** pada **Port `8027`**, berisi dashboard web interaktif (unggah audio, contoh 8 emosi, rekam mikrofon) & REST API dengan model **Master Hybrid Ensemble (RBF-SVM + Deep MLP pada 845 fitur akustik invarian CMVN)**.
+* **Apa yang dibuat:** Layanan microservice **FastAPI + Uvicorn** dalam kontainer **Docker & Docker Compose** pada **Port `8054`**, berisi dashboard web interaktif (unggah audio, contoh 8 emosi, rekam mikrofon) & REST API dengan model **Master Hybrid Ensemble (RBF-SVM + Deep MLP pada 845 fitur akustik invarian CMVN)**.
 
 ---
 
 ## Alamat Akses dan Port Layanan
 
-Microservice ini berjalan pada **Port `8027`**:
+Microservice ini berjalan pada **Port `8054`**:
 
 | Layanan | URL Akses Lokal | URL Akses Server VPS |
 | :--- | :--- | :--- |
-| **Web Dashboard Interaktif** | `http://localhost:8027/` | `http://<IP_SERVER>:8027/` |
-| **Dokumentasi REST API (Swagger UI)** | `http://localhost:8027/docs` | `http://<IP_SERVER>:8027/docs` |
-| **Healthcheck Status Server** | `http://localhost:8027/health` | `http://<IP_SERVER>:8027/health` |
-| **Dokumentasi Redoc** | `http://localhost:8027/redoc` | `http://<IP_SERVER>:8027/redoc` |
+| **Web Dashboard Interaktif** | `http://localhost:8054/` | `http://<IP_SERVER>:8054/` |
+| **Dokumentasi REST API (Swagger UI)** | `http://localhost:8054/docs` | `http://<IP_SERVER>:8054/docs` |
+| **Healthcheck Status Server** | `http://localhost:8054/health` | `http://<IP_SERVER>:8054/health` |
+| **Dokumentasi Redoc** | `http://localhost:8054/redoc` | `http://<IP_SERVER>:8054/redoc` |
 
 ---
 
@@ -68,7 +68,7 @@ Gunakan opsi ini jika ingin mencoba langsung di laptop tanpa memasang Docker Des
    ```
    *Atau melalui runner Uvicorn:*
    ```bash
-   uvicorn app:app --host 0.0.0.0 --port 8027
+   uvicorn app:app --host 0.0.0.0 --port 8054
    ```
 
 ---
@@ -79,7 +79,7 @@ Gunakan opsi ini jika ingin mencoba langsung di laptop tanpa memasang Docker Des
 6-deploy/
 ├── app.py                      # Server tunggal FastAPI, router REST API, & Web UI
 ├── Dockerfile                  # Cetak biru Linux container, FFmpeg, & libsndfile
-├── docker-compose.yml          # Konfigurasi container service & port mapping 8027:8027
+├── docker-compose.yml          # Konfigurasi container service & port mapping 8054:8054
 ├── requirements.txt            # Dependensi runtime Python produksi
 ├── .dockerignore               # Filter file sampah (cache, venv, log)
 ├── README.md                   # Panduan pengoperasian deployment ini
@@ -114,7 +114,7 @@ Mengklasifikasikan emosi dari berkas audio atau video secara real-time.
 * **Parameter:** `file` (Multipart FormData: WAV, MP3, M4A, OGG, atau video MP4).
 * **Contoh Pemanggilan via cURL:**
   ```bash
-  curl -X POST "http://localhost:8027/api/v1/predict" \
+  curl -X POST "http://localhost:8054/api/v1/predict" \
        -H "accept: application/json" \
        -F "file=@contoh_suara.mp3"
   ```
@@ -143,7 +143,7 @@ Mengklasifikasikan emosi dari berkas audio atau video secara real-time.
 ## Catatan Pengaturan Server
 
 1. **Firewall / Security Group:**
-   Buka izin akses masuk (Inbound Rule) untuk **Port `8027` TCP** pada panel cloud provider Anda.
+   Buka izin akses masuk (Inbound Rule) untuk **Port `8054` TCP** pada panel cloud provider Anda.
 2. **Izin Mikrofon Browser:**
    * Fitur **Unggah Berkas** dan **Contoh Audio** dapat berjalan di protokol HTTP maupun HTTPS.
    * Khusus untuk fitur **Rekam Mikrofon Langsung**, browser modern mewajibkan koneksi HTTPS jika diakses melalui IP publik server.

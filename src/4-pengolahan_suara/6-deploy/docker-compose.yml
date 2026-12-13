@@ -6,11 +6,11 @@ services:
     container_name: ser-emotion-classifier
     restart: unless-stopped
     ports:
-      - "8027:8027"
+      - "8054:8054"
     environment:
       - PYTHONUNBUFFERED=1
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8027/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8054/health"]
       interval: 30s
       timeout: 10s
       retries: 3

@@ -4,7 +4,7 @@ WORKDIR /app
 ENV TORCH_HOME=/app/.torch_cache \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    IOT_WEB_PORT=8034
+    IOT_WEB_PORT=8068
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
@@ -22,9 +22,9 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 COPY . .
 
-EXPOSE 8034
+EXPOSE 8068
 
 HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
-    CMD python -c "import os,ssl,urllib.request; s='https' if os.getenv('RAPIIN_HTTPS','').lower() in ('1','true','yes') else 'http'; urllib.request.urlopen(f'{s}://127.0.0.1:8034/health', context=ssl._create_unverified_context(), timeout=4)" || exit 1
+    CMD python -c "import os,ssl,urllib.request; s='https' if os.getenv('RAPIIN_HTTPS','').lower() in ('1','true','yes') else 'http'; urllib.request.urlopen(f'{s}://127.0.0.1:8068/health', context=ssl._create_unverified_context(), timeout=4)" || exit 1
 
 CMD ["python", "modul_iot/app_esp32.py"]

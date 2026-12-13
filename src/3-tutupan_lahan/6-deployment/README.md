@@ -1,8 +1,8 @@
-# Klasifikasi Tutupan Lahan Sentinel-2 Jawa Timur (Port `8019`)
+# Klasifikasi Tutupan Lahan Sentinel-2 Jawa Timur (Port `8061`)
 
 ## Apa yang Dikerjakan & Dibuat Proyek Ini?
 * **Mengerjakan apa:** Mengklasifikasikan kondisi tutupan lahan (*Land Use / Land Cover*) wilayah Provinsi Jawa Timur ke dalam **5 kelas** (*Bangunan, Lahan Pertanian, Perairan, Hutan Daratan, Hutan Mangrove*) berdasarkan 12 band spektral citra satelit Sentinel-2 L2A dan indeks turunan (`NDVI`, `NDWI`, `NDBI`).
-* **Apa yang dibuat:** Model terbaik **`LightGBM`** (`Test OA = 97,01%`) yang dikemas menjadi **Dashboard Web GIS interaktif Streamlit + Peta Leaflet** dalam **Docker** pada **Port `8019`** untuk memprediksi *scene* GeoTIFF maupun unggahan citra (`.tif`, `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`).
+* **Apa yang dibuat:** Model terbaik **`LightGBM`** (`Test OA = 97,01%`) yang dikemas menjadi **Dashboard Web GIS interaktif Streamlit + Peta Leaflet** dalam **Docker** pada **Port `8061`** untuk memprediksi *scene* GeoTIFF maupun unggahan citra (`.tif`, `.jpg`, `.jpeg`, `.png`, `.webp`, `.bmp`).
 
 ---
 
@@ -21,9 +21,9 @@ docker ps
 docker compose logs -f
 ```
 
-*(Pastikan port TCP **`8019`** dibuka pada firewall/security group server.)*
-* Akses lokal: **`http://localhost:8019/`**
-* Akses server: **`http://<IP_SERVER>:8019/`**
+*(Pastikan port TCP **`8061`** dibuka pada firewall/security group server.)*
+* Akses lokal: **`http://localhost:8061/`**
+* Akses server: **`http://<IP_SERVER>:8061/`**
 
 ## 2. Memperbarui Layanan di Server
 Setelah kode terbaru disinkronkan dan di-*push* dari repo induk ke GitHub:
@@ -41,6 +41,6 @@ docker compose up -d --build
   ```
 * **Via Python lokal tanpa Docker:**
   ```bash
-  streamlit run app.py --server.port 8019
+  streamlit run app.py --server.port 8061
   ```
 

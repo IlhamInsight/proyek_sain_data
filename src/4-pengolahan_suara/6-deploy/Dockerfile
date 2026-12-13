@@ -25,11 +25,11 @@ RUN pip install --no-cache-dir --upgrade pip && \
 COPY . /app/
 
 # port microservice
-EXPOSE 8027
+EXPOSE 8054
 
 # uji kesehatan kontainer
 HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:8027/health || exit 1
+    CMD curl -f http://localhost:8054/health || exit 1
 
 # jalankan server uvicorn berkinerja tinggi
-CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8027"]
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8054"]

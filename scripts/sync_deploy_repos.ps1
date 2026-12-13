@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
     Sinkronisasi 3 folder deployment dari repo `proyek_sain_data` ke 3 repository deploy terpisah:
-      1. klasifikasi-tutupan-lahan      (Port 8019)
-      2. klasifikasi-suara              (Port 8027)
-      3. klasifikasi-penataan-alas-kaki (Port 8034)
+      1. klasifikasi-tutupan-lahan      (Port 8061)
+      2. klasifikasi-suara              (Port 8054)
+      3. klasifikasi-penataan-alas-kaki (Port 8068)
 
 .EXAMPLE
     # Hanya menyalin file bersih ke folder staging (tanpa push ke GitHub)

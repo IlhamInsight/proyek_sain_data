@@ -20,7 +20,7 @@ COPY standalone_streamlit_app/models ./models
 COPY standalone_streamlit_app/prepared_data ./prepared_data
 COPY standalone_streamlit_app/sampling_geojson ./sampling_geojson
 
-EXPOSE 8019
+EXPOSE 8061
 
-CMD ["streamlit", "run", "app.py", "--server.port=8019", "--server.address=0.0.0.0", "--server.headless=true"]
+CMD ["streamlit", "run", "app.py", "--server.port=8061", "--server.address=0.0.0.0", "--server.headless=true"]
 
