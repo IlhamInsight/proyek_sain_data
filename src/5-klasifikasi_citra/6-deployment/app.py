@@ -10,6 +10,7 @@ from PIL import Image, ImageOps
 import numpy as np
 import joblib
 from feature_extraction import FEATURE_COLUMNS, extract_image_features
+from ssl_helper import run_uvicorn_cli
 from ui_rapiin import render_rapiin_page
 
 app = FastAPI(
@@ -211,5 +212,8 @@ async def predict_image(file: UploadFile = File(...)):
 
 
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("app:app", host="0.0.0.0", port=8016, reload=True)
+    run_uvicorn_cli(
+        app,
+        default_port=8016,
+        description="Jalankan Microservice Rapiin (Kamera Laptop / HP & REST API)",
+    )

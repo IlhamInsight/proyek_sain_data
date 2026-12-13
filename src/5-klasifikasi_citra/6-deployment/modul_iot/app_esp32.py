@@ -12,7 +12,6 @@ Menyediakan:
 - POST /api/v1/sample-predict/{kind} : Uji sampel nyata Kelompok 2 ('rapi' | 'tidak-rapi') jika dataset lokal tersedia.
 """
 
-import argparse
 import base64
 import io
 import os
@@ -27,8 +26,8 @@ from PIL import Image
 from pydantic import BaseModel, Field
 
 CURRENT_DIR = pathlib.Path(__file__).resolve().parent
-PROJECT_DIR = CURRENT_DIR.parent
-DEPLOY_DIR = PROJECT_DIR / "6-deployment"
+DEPLOY_DIR = CURRENT_DIR.parent
+PROJECT_DIR = DEPLOY_DIR.parent
 
 if str(CURRENT_DIR) not in sys.path:
     sys.path.insert(0, str(CURRENT_DIR))
@@ -52,6 +51,7 @@ from esp32_bridge import (  # noqa: E402
     normalize_esp32_url,
     set_esp32_led,
 )
+from ssl_helper import run_uvicorn_cli  # noqa: E402
 from ui_rapiin import render_rapiin_page  # noqa: E402
 
 app = FastAPI(
@@ -179,10 +179,8 @@ def web_home():
 
 
 if __name__ == "__main__":
-    import uvicorn
-
-    parser = argparse.ArgumentParser(description="Jalankan Web App Rapiin (ShoeSense-CAM IoT)")
-    parser.add_argument("--host", default="0.0.0.0")
-    parser.add_argument("--port", type=int, default=int(os.getenv("IOT_WEB_PORT", "8020")))
-    args = parser.parse_args()
-    uvicorn.run(app, host=args.host, port=args.port)
+    run_uvicorn_cli(
+        app,
+        default_port=int(os.getenv("IOT_WEB_PORT", "8034")),
+        description="Jalankan Web App Rapiin (ShoeSense-CAM IoT & Kamera Laptop/HP)",
+    )

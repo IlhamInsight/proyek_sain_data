@@ -49,7 +49,7 @@ project:
         - file: src/3-tutupan_lahan/6-deployment/6-deployment.ipynb
     - title: Pengolahan Suara (SER - RAVDESS)
       children:
-        - file: src/4-pengolahan_suara/1-business_understading/1-business.md
+        - file: src/4-pengolahan_suara/1-business_understading/1-business.ipynb
         - file: src/4-pengolahan_suara/2-data_understanding/1-data_understanding.ipynb
         - file: src/4-pengolahan_suara/3-data_preparation/1-data_preparation.ipynb
         - file: src/4-pengolahan_suara/4-modelling/1-modeling.ipynb
@@ -57,7 +57,7 @@ project:
         - file: src/4-pengolahan_suara/6-deploy/1-deployment.ipynb
     - title: Klasifikasi Citra (Kerapian Sandal & Sepatu)
       children:
-        - file: src/5-klasifikasi_citra/1-business_understanding/1-business.md
+        - file: src/5-klasifikasi_citra/1-business_understanding/1-business.ipynb
         - file: src/5-klasifikasi_citra/2-data_understanding/1-data_understanding.ipynb
         - file: src/5-klasifikasi_citra/3-data_preparation/1-data_preparation.ipynb
         - file: src/5-klasifikasi_citra/4-modeling/1-modeling.ipynb

@@ -21,8 +21,8 @@ import urllib.request
 from datetime import datetime
 
 CURRENT_DIR = pathlib.Path(__file__).resolve().parent
-PROJECT_DIR = CURRENT_DIR.parent
-DEPLOY_DIR = PROJECT_DIR / "6-deployment"
+DEPLOY_DIR = CURRENT_DIR.parent
+PROJECT_DIR = DEPLOY_DIR.parent
 
 if str(CURRENT_DIR) not in sys.path:
     sys.path.insert(0, str(CURRENT_DIR))
@@ -57,7 +57,7 @@ def classify_via_api(image_bytes: bytes, api_url: str, timeout: float = 15.0) ->
 
 
 def classify_local_model(image_bytes: bytes) -> dict:
-    """Fallback inferensi langsung di Python jika server HTTP 8016 belum dijalankan."""
+    """Fallback inferensi langsung di Python jika server HTTP 8034 belum dijalankan."""
     from PIL import Image
 
     if str(DEPLOY_DIR) not in sys.path:
@@ -157,10 +157,10 @@ def main() -> None:
     parser.add_argument("--status", action="store_true", help="Cek JSON status kamera ESP32 (/status) lalu keluar.")
     parser.add_argument(
         "--api-url",
-        default=os.getenv("IOT_API_URL", "http://127.0.0.1:8016/api/v1/predict"),
-        help="Endpoint FastAPI klasifikasi citra (default: http://127.0.0.1:8016/api/v1/predict).",
+        default=os.getenv("IOT_API_URL", "http://127.0.0.1:8034/api/v1/predict"),
+        help="Endpoint FastAPI klasifikasi citra (default: http://127.0.0.1:8034/api/v1/predict).",
     )
-    parser.add_argument("--local-model", action="store_true", help="Gunakan model lokal jika API port 8016 tidak aktif.")
+    parser.add_argument("--local-model", action="store_true", help="Gunakan model lokal jika API port 8034 tidak aktif.")
     parser.add_argument("--interval", type=float, default=5.0, help="Interval antar capture (detik).")
     parser.add_argument("--once", action="store_true", help="Ambil foto & prediksi satu kali lalu keluar.")
     parser.add_argument("--no-save", action="store_true", help="Jangan simpan foto Berantakan ke folder captures/.")

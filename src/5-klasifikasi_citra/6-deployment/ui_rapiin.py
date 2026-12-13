@@ -2,14 +2,15 @@
 
 Mengimplementasikan konsep, palet warna, tipografi, dan tata letak dari folder DESAIN
 (`shoesense_cam_iot_design_system.md`, `rapiin_desktop/code.html`, `rapiin_mobile/code.html`)
-secara 100% self-contained (bekerja baik online maupun offline saat terhubung Wi-Fi ESP32-CAM).
+secara 100% self-contained (tanpa fitur upload, pas 1 layar laptop tanpa scroll,
+gradasi kanan-kiri seimbang, dan ikon logo terpasang penuh).
 """
 
 from rapiin_logo import RAPIIN_LOGO_DATA_URI
 
 _SVG_ROUTER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 17h.01"/><path d="M10 17h.01"/><path d="M6.5 9.5a8 8 0 0 1 11 0"/><path d="M9.5 12a4 4 0 0 1 5 0"/></svg>'
 _SVG_LAPTOP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>'
-_SVG_UPLOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>'
+_SVG_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>'
 _SVG_SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'
 _SVG_FOCUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>'
 _SVG_CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>'
@@ -17,18 +18,19 @@ _SVG_PLAY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 _SVG_STOP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'
 _SVG_BULB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>'
 _SVG_VIDEO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>'
+_SVG_SHELF_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="15" height="14" rx="2.5"/><line x1="3" y1="11.5" x2="18" y2="11.5"/><line x1="3" y1="16" x2="18" y2="16"/><line x1="7" y1="9" x2="9" y2="9"/><line x1="12" y1="9" x2="14" y2="9"/><line x1="7" y1="13.8" x2="9.5" y2="13.8"/><circle cx="18.5" cy="6.5" r="4" fill="#0A786A" stroke="#FFFFFF" stroke-width="1.5"/><path d="m16.8 6.5 1.1 1.1 2.2-2.2" stroke="#FFFFFF" stroke-width="1.6"/></svg>'
 
 
 def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     """Bangun halaman HTML lengkap sesuai DESAIN Rapiin untuk tampilan desktop dan mobile.
 
     Args:
-        mode: `"iot"` untuk `7-modul_iot/app_esp32.py` (ESP32-CAM + Kamera Laptop + Unggah Foto),
-              `"deployment"` untuk `6-deployment/app.py` (Unggah Foto + Kamera Laptop/HP).
-        has_samples: `True` jika berkas contoh Rapi/Tidak Rapi lokal tersedia untuk pengujian cepat.
+        mode: `"iot"` untuk `6-deployment/modul_iot/app_esp32.py` (ESP32-CAM & Kamera Laptop/HP),
+              `"deployment"` untuk `6-deployment/app.py` (Kamera Laptop / HP).
+        has_samples: `True` jika berkas contoh Rapi/Tidak Rapi lokal tersedia untuk Simulasi.
     """
     is_iot = mode == "iot"
-    default_source = "esp32" if is_iot else "upload"
+    default_source = "esp32" if is_iot else "laptop"
     page_title = "Rapiin — Klasifikasi Rapi & Tidak Rapi"
 
     if is_iot:
@@ -41,23 +43,18 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
             </button>
             <button role="tab" id="tab-laptop" type="button" aria-selected="false" aria-controls="panel-laptop"
               onclick="switchSource('laptop')" class="tab-btn">
-              <span class="icon-sm">{_SVG_LAPTOP}</span>
-              <span>Kamera Laptop</span>
+              <span id="tab-laptop-icon" class="icon-sm">{_SVG_LAPTOP}</span>
+              <span id="tab-laptop-label">Kamera Laptop</span>
             </button>
           </div>
         """
     else:
         tabs_html = f"""
-          <div role="tablist" aria-label="Metode input gambar" class="segmented-tabs">
-            <button role="tab" id="tab-upload" type="button" aria-selected="true" aria-controls="panel-upload"
-              onclick="switchSource('upload')" class="tab-btn active">
-              <span class="icon-sm">{_SVG_UPLOAD}</span>
-              <span>Unggah Foto</span>
-            </button>
-            <button role="tab" id="tab-laptop" type="button" aria-selected="false" aria-controls="panel-laptop"
-              onclick="switchSource('laptop')" class="tab-btn">
-              <span class="icon-sm">{_SVG_LAPTOP}</span>
-              <span>Kamera</span>
+          <div role="tablist" aria-label="Sumber kamera" class="segmented-tabs single-tab">
+            <button role="tab" id="tab-laptop" type="button" aria-selected="true" aria-controls="panel-laptop"
+              onclick="switchSource('laptop')" class="tab-btn active">
+              <span id="tab-laptop-icon" class="icon-sm">{_SVG_LAPTOP}</span>
+              <span id="tab-laptop-label">Kamera Laptop</span>
             </button>
           </div>
         """
@@ -65,7 +62,7 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     samples_html = ""
     if has_samples:
         samples_html = """
-          <div class="sim-group">
+          <div class="quick-controls">
             <span class="label-muted">Simulasi:</span>
             <button type="button" onclick="runSample('rapi')" class="pill-btn pill-rapi">Rapi</button>
             <button type="button" onclick="runSample('tidak-rapi')" class="pill-btn pill-tidak-rapi">Tidak Rapi</button>
@@ -74,12 +71,7 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
 
     footer_second_label = "LED ESP32" if is_iot else "Metode"
     footer_second_default = "Otomatis" if is_iot else "Mirror TTA"
-    default_source_text = "192.168.4.1" if is_iot else "Unggah Foto"
-    default_helper_text = (
-        "Arahkan kamera ke rak sepatu, lalu klik Ambil Foto &amp; Prediksi."
-        if is_iot
-        else "Pilih atau lepas foto sandal/sepatu, lalu klik Prediksi Foto."
-    )
+    default_source_text = "192.168.4.1" if is_iot else "Kamera Laptop"
 
     return f"""<!DOCTYPE html>
 <html lang="id">
@@ -96,9 +88,6 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       --on-success: #FFFFFF;
       --success-container: #D2F2EC;
       --on-success-container: #064E45;
-      --warning: #B45309;
-      --warning-container: #FEF3C7;
-      --on-warning-container: #78350F;
       --primary: #0056B3;
       --primary-container: #0066CC;
       --on-primary: #FFFFFF;
@@ -124,7 +113,7 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       margin: 0;
       padding: 0;
       min-height: 100%;
-      background-color: var(--surface);
+      background-color: #DCE9F5;
       color: var(--on-surface);
       font-family: var(--font-body);
       -webkit-font-smoothing: antialiased;
@@ -135,11 +124,13 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      background-color: #E8EFF5;
+      background-color: #DCE9F5;
       background-image:
-        radial-gradient(circle at 12% 18%, rgba(214, 234, 248, 0.95) 0%, transparent 48%),
-        radial-gradient(circle at 88% 82%, rgba(210, 242, 236, 0.85) 0%, transparent 50%),
-        linear-gradient(135deg, #E1EAF2 0%, #F5F8FA 50%, #D9E8E5 100%);
+        radial-gradient(ellipse 52% 68% at 4% 20%, rgba(0, 102, 204, 0.24) 0%, rgba(125, 188, 248, 0.16) 42%, transparent 74%),
+        radial-gradient(ellipse 50% 68% at 96% 80%, rgba(10, 120, 106, 0.24) 0%, rgba(134, 219, 203, 0.18) 44%, transparent 75%),
+        radial-gradient(ellipse 42% 46% at 92% 14%, rgba(0, 86, 179, 0.12) 0%, transparent 65%),
+        radial-gradient(ellipse 42% 46% at 8% 86%, rgba(10, 120, 106, 0.13) 0%, transparent 65%),
+        linear-gradient(125deg, #C7DDF2 0%, #E7F1FA 30%, #F7FAFC 50%, #E3F2EE 72%, #C4E3DB 100%);
     }}
 
     .hidden {{ display: none !important; }}
@@ -154,33 +145,32 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     .icon-sm svg {{ width: 17px; height: 17px; }}
     .icon-lg {{
       display: inline-flex;
-      width: 26px;
-      height: 26px;
+      width: 24px;
+      height: 24px;
       align-items: center;
       justify-content: center;
     }}
-    .icon-lg svg {{ width: 26px; height: 26px; }}
+    .icon-lg svg {{ width: 24px; height: 24px; }}
     .tabular-nums {{ font-variant-numeric: tabular-nums; }}
 
     /* Top Bar */
     .topbar {{
-      border-bottom: 1px solid var(--outline-variant);
-      background: rgba(255, 255, 255, 0.86);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      position: sticky;
-      top: 0;
+      border-bottom: 1px solid rgba(194, 209, 220, 0.9);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      flex-shrink: 0;
       z-index: 15;
     }}
     .topbar-inner {{
       max-width: 896px;
       margin: 0 auto;
-      padding: 14px 24px;
+      padding: 10px 24px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
+      gap: 12px;
     }}
     .brand {{
       display: flex;
@@ -188,12 +178,11 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       gap: 10px;
     }}
     .brand-logo {{
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      overflow: hidden;
-      background: var(--surface-lowest);
-      border: 1px solid var(--outline-variant);
+      width: 46px;
+      height: 46px;
+      background: transparent;
+      border: none;
+      padding: 0;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -202,7 +191,7 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     .brand-logo img {{
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
     }}
     .brand-text {{
@@ -212,9 +201,9 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     .brand-title {{
       margin: 0;
       font-family: var(--font-display);
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 700;
-      line-height: 28px;
+      line-height: 26px;
       letter-spacing: -0.25px;
       color: var(--on-surface);
     }}
@@ -241,13 +230,13 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 7px 16px;
+      padding: 6px 16px;
       border-radius: 9999px;
       border: none;
       background: transparent;
       color: var(--on-surface-variant);
       font-family: var(--font-body);
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       line-height: 20px;
       cursor: pointer;
@@ -262,14 +251,15 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     /* Main Stage */
     .main-stage {{
       flex: 1;
+      min-height: 0;
       width: 100%;
-      max-width: 768px;
+      max-width: 780px;
       margin: 0 auto;
-      padding: 20px 24px 28px;
+      padding: 12px 24px 14px;
       display: flex;
       flex-direction: column;
       align-items: stretch;
-      gap: 14px;
+      gap: 10px;
     }}
 
     /* Connection / Source Strip */
@@ -280,6 +270,7 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-shrink: 0;
     }}
     .url-group {{
       flex: 1;
@@ -301,9 +292,9 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       border-radius: 12px;
       background: var(--surface-lowest);
       border: 1px solid var(--outline-variant);
-      padding: 8px 12px;
+      padding: 7px 12px;
       font-family: var(--font-mono);
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 500;
       line-height: 20px;
       color: var(--on-surface);
@@ -313,7 +304,7 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     .cam-select {{
       font-family: var(--font-body);
       font-size: 13px;
-      max-width: 260px;
+      max-width: 240px;
     }}
     .text-input:focus, .cam-select:focus {{
       border-color: var(--primary);
@@ -335,13 +326,12 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       flex-shrink: 0;
       transition: background-color 120ms ease-out, box-shadow 120ms ease-out;
     }}
-    .live-dot.ready {{ background: var(--success); }}
     .live-dot.streaming {{
       background: var(--success);
       box-shadow: 0 0 0 4px rgba(10, 120, 106, 0.18);
     }}
     .strip-text {{
-      font-size: 14px;
+      font-size: 13.5px;
       line-height: 20px;
       color: var(--on-surface);
     }}
@@ -353,14 +343,15 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       white-space: nowrap;
     }}
 
-    /* Subtle Feedback Banner (only visible when needed) */
+    /* Subtle Inline Notice */
     .feedback-line {{
+      flex-shrink: 0;
       font-size: 12px;
-      line-height: 18px;
+      line-height: 16px;
       color: var(--on-surface-variant);
       padding: 6px 12px;
       border-radius: 10px;
-      background: rgba(255, 255, 255, 0.72);
+      background: rgba(255, 255, 255, 0.85);
       border: 1px solid var(--outline-variant);
       display: flex;
       align-items: center;
@@ -383,11 +374,11 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       align-items: center;
       justify-content: center;
       gap: 8px;
-      padding: 10px 18px;
+      padding: 9px 18px;
       border-radius: 12px;
       border: 1px solid transparent;
       font-family: var(--font-body);
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       line-height: 20px;
       cursor: pointer;
@@ -415,33 +406,128 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       background: var(--surface-lowest);
       color: var(--on-surface);
       border-color: var(--outline-variant);
-      padding: 8px 14px;
+      padding: 7px 14px;
     }}
     .btn-outline:hover:not(:disabled) {{ background: var(--surface-high); }}
 
-    /* 4:3 Camera Preview Card */
-    .preview-card {{
+    /* Centered 4:3 Camera Preview (auto-scaled to fit 1 laptop screen without scroll) */
+    .stage-center {{
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       width: 100%;
+    }}
+    .preview-with-ornaments {{
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      max-height: 100%;
+    }}
+    .side-ornament {{
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      user-select: none;
+    }}
+    .side-ornament-left {{ right: calc(100% + clamp(36px, 6vw, 112px)); }}
+    .side-ornament-right {{ left: calc(100% + clamp(36px, 6vw, 112px)); }}
+    .ornament-line-top {{
+      width: 1px;
+      height: 44px;
+      margin-bottom: 14px;
+      background: linear-gradient(to bottom, transparent, rgba(110, 123, 133, 0.30));
+    }}
+    .ornament-line-bottom {{
+      width: 1px;
+      height: 44px;
+      margin-top: 12px;
+      background: linear-gradient(to top, transparent, rgba(110, 123, 133, 0.30));
+    }}
+    .ornament-outer {{
+      width: 84px;
+      height: 84px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.56);
+      border: 1px solid rgba(194, 209, 220, 0.72);
+      box-shadow: 0 6px 20px rgba(18, 52, 77, 0.04);
+      padding: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }}
+    .ornament-inner {{
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background: rgba(235, 245, 250, 0.78);
+      border: 1px dashed rgba(0, 102, 204, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+    }}
+    .ornament-inner svg {{
+      width: 26px;
+      height: 26px;
+    }}
+    .ornament-dots {{
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }}
+    .ornament-dot-green {{
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--success);
+    }}
+    .ornament-dot-blue {{
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--primary-container);
+    }}
+    .ornament-dot-bar {{
+      width: 22px;
+      height: 1px;
+      background: rgba(110, 123, 133, 0.28);
+    }}
+    @media (max-width: 959px) {{
+      .side-ornament {{ display: none; }}
+    }}
+    .preview-card {{
+      width: fit-content;
+      max-width: 100%;
+      max-height: 100%;
       border-radius: 20px;
-      background: var(--surface-lowest);
+      background: rgba(255, 255, 255, 0.96);
       border: 1px solid var(--outline-variant);
-      padding: 8px;
+      padding: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 10px 28px rgba(18, 52, 77, 0.06);
     }}
     .viewfinder {{
       position: relative;
-      width: 100%;
+      width: min(716px, calc((100dvh - 246px) * 4 / 3));
+      max-width: calc(100vw - 64px);
       aspect-ratio: 4 / 3;
-      border-radius: 16px;
+      border-radius: 15px;
       background: var(--surface-low);
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-    }}
-    .viewfinder.drop-active {{
-      outline: 2px dashed var(--primary);
-      outline-offset: -6px;
-      background: #E1EAF2;
     }}
     .idle-viewfinder {{
       display: flex;
@@ -449,12 +535,12 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 24px;
+      padding: 20px;
       gap: 8px;
     }}
     .idle-icon-circle {{
-      width: 56px;
-      height: 56px;
+      width: 52px;
+      height: 52px;
       border-radius: 9999px;
       background: var(--surface-lowest);
       border: 1px solid var(--outline-variant);
@@ -465,7 +551,7 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     }}
     .idle-title {{
       margin: 0;
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 600;
       line-height: 22px;
       color: var(--on-surface);
@@ -487,15 +573,15 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     /* Overlay Pills (Strict DESAIN: No Accuracy Percentage) */
     .overlay-pill {{
       position: absolute;
-      top: 14px;
+      top: 12px;
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 6px 14px;
+      padding: 5px 14px;
       border-radius: 9999px;
       background: rgba(255, 255, 255, 0.94);
       border: 1px solid var(--outline-variant);
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       line-height: 20px;
       animation: pill-enter 220ms cubic-bezier(0.2, 0, 0, 1);
@@ -504,12 +590,12 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       from {{ opacity: 0; transform: translateY(-4px); }}
       to {{ opacity: 1; transform: translateY(0); }}
     }}
-    .overlay-verdict {{ left: 14px; }}
+    .overlay-verdict {{ left: 12px; }}
     .overlay-led {{
-      right: 14px;
+      right: 12px;
       font-size: 12px;
       font-weight: 500;
-      padding: 6px 12px;
+      padding: 5px 12px;
       color: var(--on-surface-variant);
     }}
     .verdict-dot {{
@@ -527,11 +613,12 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     /* Action Row */
     .actions-row {{
       width: 100%;
+      flex-shrink: 0;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
     }}
     .primary-actions {{
       display: flex;
@@ -541,14 +628,8 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     }}
     .quick-controls {{
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
-    }}
-    .sim-group {{
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
     }}
     .label-muted {{
       font-size: 12px;
@@ -572,17 +653,13 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     .pill-btn:hover {{ opacity: 0.88; }}
     .pill-rapi {{ background: var(--success-container); color: var(--on-success-container); }}
     .pill-tidak-rapi {{ background: var(--error-container); color: var(--on-error-container); }}
-    .pill-upload {{
-      background: var(--surface-lowest);
-      color: var(--on-surface);
-      border-color: var(--outline-variant);
-    }}
 
-    /* Footer Info Line (Desktop horizontal, Mobile stacked) */
+    /* Footer Info Line */
     .info-footer {{
       width: 100%;
-      padding-top: 10px;
-      border-top: 1px solid var(--outline-variant);
+      flex-shrink: 0;
+      padding-top: 8px;
+      border-top: 1px solid rgba(194, 209, 220, 0.95);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -606,7 +683,7 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       color: var(--on-surface-variant);
     }}
     .info-val {{
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       color: var(--on-surface);
     }}
@@ -615,12 +692,12 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       font-size: 12px;
       font-weight: 500;
       color: var(--on-surface);
-      max-width: 220px;
+      max-width: 240px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }}
-    .sep-dot {{ color: var(--outline-variant); }}
+    .sep-dot {{ color: var(--outline); }}
 
     /* Sticky Bottom Action Dock (Mobile Only) */
     .mobile-dock {{
@@ -630,7 +707,9 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       left: 0;
       right: 0;
       z-index: 20;
-      background: var(--surface-low);
+      background: rgba(239, 244, 248, 0.96);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       border-top: 1px solid var(--outline-variant);
       padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
     }}
@@ -639,39 +718,69 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       grid-template-columns: 1fr 1fr;
       gap: 8px;
     }}
-    .mobile-dock-grid.single {{
-      grid-template-columns: 1fr;
+
+    /* Laptop / Desktop: 1 layar penuh tanpa geser-geser */
+    @media (min-width: 640px) and (min-height: 580px) {{
+      .natural-backdrop {{
+        height: 100dvh;
+        overflow: hidden;
+      }}
     }}
 
-    /* Desktop vs Mobile Responsive Text Swap */
+    /* Jika jendela browser desktop diperpendek drastis */
+    @media (min-width: 640px) and (max-height: 579px) {{
+      .viewfinder {{
+        width: 460px;
+        max-width: 100%;
+      }}
+    }}
+
+    /* Responsive Swap */
     .only-mobile {{ display: none; }}
     .only-desktop {{ display: inline; }}
 
     @media (max-width: 639px) {{
       .only-mobile {{ display: inline; }}
       .only-desktop {{ display: none; }}
-      .natural-backdrop {{ padding-bottom: 84px; }}
+      .natural-backdrop {{
+        padding-bottom: 84px;
+        background-image:
+          radial-gradient(circle at 10% 15%, rgba(0, 102, 204, 0.16) 0%, transparent 52%),
+          radial-gradient(circle at 90% 80%, rgba(10, 120, 106, 0.18) 0%, transparent 55%),
+          linear-gradient(155deg, #D3E4F4 0%, #F5F8FA 48%, #CBE5DE 100%);
+      }}
+      .topbar {{ position: sticky; top: 0; }}
       .topbar-inner {{
         padding: 12px 16px;
         gap: 10px;
       }}
-      .brand-logo {{ width: 40px; height: 40px; }}
+      .brand-logo {{ width: 42px; height: 42px; padding: 0; }}
       .brand-title {{ font-size: 20px; line-height: 24px; letter-spacing: -0.2px; }}
       .segmented-tabs {{
         width: 100%;
         display: grid;
         grid-template-columns: 1fr 1fr;
       }}
+      .segmented-tabs.single-tab {{ grid-template-columns: 1fr; }}
       .tab-btn {{
         padding: 7px 10px;
         font-size: 12px;
       }}
       .main-stage {{
-        padding: 16px;
+        padding: 14px 16px;
         gap: 12px;
       }}
-      .preview-card {{ padding: 6px; }}
-      .idle-icon-circle {{ width: 48px; height: 48px; }}
+      .stage-center {{ display: block; }}
+      .preview-card {{
+        width: 100%;
+        padding: 6px;
+      }}
+      .viewfinder {{
+        width: 100%;
+        max-width: 100%;
+        aspect-ratio: 4 / 3;
+      }}
+      .idle-icon-circle {{ width: 46px; height: 46px; }}
       .idle-title {{ font-size: 14px; }}
       .overlay-pill {{
         top: 10px;
@@ -680,6 +789,7 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       }}
       .overlay-verdict {{ left: 10px; }}
       .overlay-led {{ right: 10px; }}
+      .cam-select {{ max-width: 100%; width: 100%; }}
       .primary-actions {{ display: none; }}
       .quick-controls {{
         width: 100%;
@@ -744,23 +854,8 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
         </button>
       </div>
 
-      <!-- Panel: Unggah Foto (Deployment Mode) -->
-      <div id="panel-upload" role="tabpanel" aria-labelledby="tab-upload" class="source-strip {'hidden' if is_iot else ''}">
-        <div class="laptop-strip-left">
-          <span class="live-dot ready"></span>
-          <span id="upload-strip-text" class="strip-text">Pilih atau jatuhkan foto alas kaki ke bingkai preview</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" onclick="triggerUpload()" class="btn btn-outline">
-            <span class="icon-sm">{_SVG_UPLOAD}</span>
-            <span>Pilih Gambar</span>
-          </button>
-          <span class="mono-badge only-desktop tabular-nums">640 × 480 px</span>
-        </div>
-      </div>
-
-      <!-- Panel: Kamera Laptop / HP -->
-      <div id="panel-laptop" role="tabpanel" aria-labelledby="tab-laptop" class="source-strip hidden">
+      <!-- Panel: Kamera Laptop -->
+      <div id="panel-laptop" role="tabpanel" aria-labelledby="tab-laptop" class="source-strip {'hidden' if is_iot else ''}">
         <div class="laptop-strip-left">
           <span id="laptop-dot" class="live-dot"></span>
           <span id="laptop-status-text" class="strip-text">Kamera siap digunakan</span>
@@ -780,57 +875,85 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       <!-- Inline Feedback Notice (hidden until needed) -->
       <div id="feedback-line" class="feedback-line hidden" role="status" aria-live="polite"></div>
 
-      <!-- Centered 4:3 Camera Preview -->
-      <section class="preview-card">
-        <div id="viewfinder" class="viewfinder">
-          <div id="idle-viewfinder" class="idle-viewfinder">
-            <div class="idle-icon-circle">
-              <span class="icon-lg">{_SVG_FOCUS}</span>
+      <!-- Centered 4:3 Camera Preview Stage -->
+      <div class="stage-center">
+        <div class="preview-with-ornaments">
+          <!-- Hiasan Kiri Preview Kamera -->
+          <div class="side-ornament side-ornament-left" aria-hidden="true">
+            <span class="ornament-line-top"></span>
+            <div class="ornament-outer">
+              <div class="ornament-inner">
+                {_SVG_SHELF_CHECK}
+              </div>
             </div>
-            <p class="idle-title">Preview Kamera 640 × 480 px</p>
-            <p id="idle-desc" class="idle-desc">{default_helper_text}</p>
+            <div class="ornament-dots">
+              <span class="ornament-dot-green"></span>
+              <span class="ornament-dot-bar"></span>
+              <span class="ornament-dot-blue"></span>
+            </div>
+            <span class="ornament-line-bottom"></span>
           </div>
 
-          <video id="laptop-video" autoplay playsinline muted class="media-el hidden"></video>
-          <img id="preview-image" alt="Hasil tangkapan kamera rak sepatu" class="media-el hidden">
+          <section class="preview-card">
+            <div id="viewfinder" class="viewfinder">
+              <div id="idle-viewfinder" class="idle-viewfinder">
+                <div class="idle-icon-circle">
+                  <span class="icon-lg">{_SVG_FOCUS}</span>
+                </div>
+                <p class="idle-title">Preview Kamera 640 × 480 px</p>
+                <p class="idle-desc">Arahkan kamera ke rak sepatu, lalu klik Ambil Foto &amp; Prediksi.</p>
+              </div>
 
-          <!-- Binary Classification Pill (Strictly without percentages) -->
-          <div id="overlay-verdict" class="overlay-pill overlay-verdict hidden">
-            <span id="overlay-dot" class="verdict-dot rapi"></span>
-            <span id="overlay-text" class="text-rapi">Rapi</span>
-          </div>
+              <video id="laptop-video" autoplay playsinline muted class="media-el hidden"></video>
+              <img id="preview-image" alt="Hasil tangkapan kamera rak sepatu" class="media-el hidden">
 
-          <!-- Hardware / Mode Pill -->
-          <div id="overlay-led" class="overlay-pill overlay-led hidden">
-            <span id="overlay-led-icon" class="icon-sm">{_SVG_BULB}</span>
-            <span id="overlay-led-text">LED Mati</span>
+              <!-- Binary Classification Pill (Strictly without accuracy percentage) -->
+              <div id="overlay-verdict" class="overlay-pill overlay-verdict hidden">
+                <span id="overlay-dot" class="verdict-dot rapi"></span>
+                <span id="overlay-text" class="text-rapi">Rapi</span>
+              </div>
+
+              <!-- Hardware / Mode Pill -->
+              <div id="overlay-led" class="overlay-pill overlay-led hidden">
+                <span id="overlay-led-icon" class="icon-sm">{_SVG_BULB}</span>
+                <span id="overlay-led-text">LED Mati</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Hiasan Kanan Preview Kamera -->
+          <div class="side-ornament side-ornament-right" aria-hidden="true">
+            <span class="ornament-line-top"></span>
+            <div class="ornament-outer">
+              <div class="ornament-inner">
+                {_SVG_CAMERA}
+              </div>
+            </div>
+            <div class="ornament-dots">
+              <span class="ornament-dot-blue"></span>
+              <span class="ornament-dot-bar"></span>
+              <span class="ornament-dot-green"></span>
+            </div>
+            <span class="ornament-line-bottom"></span>
           </div>
         </div>
-      </section>
+      </div>
 
-      <input id="file-upload-input" type="file" accept="image/*" class="hidden" onchange="handleFilePicked(this)">
-
-      <!-- Action Buttons (Desktop) & Quick Test / Upload Strip -->
+      <!-- Action Buttons (Desktop) & Simulasi -->
       <div class="actions-row">
         <div class="primary-actions">
           <button id="btn-capture" type="button" onclick="captureAndPredict()" class="btn btn-primary">
-            <span class="icon-sm" id="btn-capture-icon">{_SVG_CAMERA}</span>
-            <span id="btn-capture-label">{'Ambil Foto &amp; Prediksi' if is_iot else 'Pilih &amp; Prediksi Foto'}</span>
+            <span class="icon-sm">{_SVG_CAMERA}</span>
+            <span id="btn-capture-label">Ambil Foto &amp; Prediksi</span>
           </button>
 
-          <button id="btn-monitor" type="button" onclick="toggleMonitoring()" class="btn btn-success {'hidden' if not is_iot else ''}">
+          <button id="btn-monitor" type="button" onclick="toggleMonitoring()" class="btn btn-success">
             <span id="btn-monitor-icon" class="icon-sm">{_SVG_PLAY}</span>
             <span id="btn-monitor-label" class="tabular-nums">Pantau 5 dtk</span>
           </button>
         </div>
 
-        <div class="quick-controls">
-          <button type="button" onclick="triggerUpload()" class="pill-btn pill-upload {'hidden' if not is_iot else ''}">
-            <span class="icon-sm">{_SVG_UPLOAD}</span>
-            <span>Unggah Foto</span>
-          </button>
-          {samples_html}
-        </div>
+        {samples_html}
       </div>
 
       <!-- Essential Info Footer Line (No Extra Boxes) -->
@@ -858,15 +981,15 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
 
     <!-- Sticky Bottom Action Dock (Mobile Only) -->
     <nav aria-label="Aksi utama kamera" class="mobile-dock">
-      <div id="mobile-dock-grid" class="mobile-dock-grid">
+      <div class="mobile-dock-grid">
         <button id="m-btn-capture" type="button" onclick="captureAndPredict()" class="btn btn-primary">
           <span class="icon-sm">{_SVG_CAMERA}</span>
-          <span id="m-capture-label">{'Ambil Foto' if is_iot else 'Pilih Foto'}</span>
+          <span id="m-capture-label">Ambil Foto</span>
         </button>
 
-        <button id="m-btn-monitor" type="button" onclick="{'toggleMonitoring()' if is_iot else 'secondaryMobileAction()'}" class="btn btn-success">
-          <span id="m-mon-icon" class="icon-sm">{_SVG_PLAY if is_iot else _SVG_UPLOAD}</span>
-          <span id="m-mon-label" class="tabular-nums">{'Pantau 5 dtk' if is_iot else 'Prediksi'}</span>
+        <button id="m-btn-monitor" type="button" onclick="toggleMonitoring()" class="btn btn-success">
+          <span id="m-mon-icon" class="icon-sm">{_SVG_PLAY}</span>
+          <span id="m-mon-label" class="tabular-nums">Pantau 5 dtk</span>
         </button>
       </div>
     </nav>
@@ -881,13 +1004,52 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     let isMonitoring = false;
     let isBusy = false;
     let laptopStream = null;
-    let pendingUploadFile = null;
 
     const SVG_PLAY = `{_SVG_PLAY}`;
     const SVG_STOP = `{_SVG_STOP}`;
-    const SVG_CAMERA = `{_SVG_CAMERA}`;
-    const SVG_UPLOAD = `{_SVG_UPLOAD}`;
-    const SVG_VIDEO = `{_SVG_VIDEO}`;
+    const SVG_LAPTOP = `{_SVG_LAPTOP}`;
+    const SVG_PHONE = `{_SVG_PHONE}`;
+
+    function isMobileViewportOrDevice() {{
+      return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')
+        || window.matchMedia('(max-width: 639px)').matches;
+    }}
+
+    function getLocalCameraLabel() {{
+      return isMobileViewportOrDevice() ? 'Kamera HP' : 'Kamera Laptop';
+    }}
+
+    function applyDeviceCameraLabels() {{
+      const isMob = isMobileViewportOrDevice();
+      const camLabel = getLocalCameraLabel();
+      const tabIcon = document.getElementById('tab-laptop-icon');
+      const tabText = document.getElementById('tab-laptop-label');
+      if (tabIcon) tabIcon.innerHTML = isMob ? SVG_PHONE : SVG_LAPTOP;
+      if (tabText) tabText.textContent = camLabel;
+
+      const statusText = document.getElementById('laptop-status-text');
+      if (statusText) {{
+        statusText.textContent = laptopStream ? `${{camLabel}} aktif` : `${{camLabel}} siap digunakan`;
+      }}
+
+      const sel = document.getElementById('laptop-cam-select');
+      if (sel && sel.options.length === 1 && !sel.options[0].value) {{
+        sel.options[0].textContent = `${{camLabel}} Default`;
+      }}
+      if (currentSource === 'laptop') {{
+        updateSourceInfo();
+      }}
+    }}
+
+    function checkCameraSecurityContext() {{
+      if (window.isSecureContext) return true;
+      const camLabel = getLocalCameraLabel();
+      showFeedback(
+        `Akses ${{camLabel}} diblokir browser pada koneksi HTTP (${{location.origin}}). Jalankan server dengan opsi --https lalu buka https://${{location.host}}/`,
+        'error'
+      );
+      return false;
+    }}
 
     function showFeedback(message, tone = 'neutral') {{
       const box = document.getElementById('feedback-line');
@@ -898,6 +1060,24 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       }}
       box.className = 'feedback-line' + (tone === 'error' ? ' error' : tone === 'success' ? ' success' : '');
       box.textContent = message;
+    }}
+
+    function resetStageToIdle() {{
+      document.getElementById('laptop-video').classList.add('hidden');
+      const img = document.getElementById('preview-image');
+      img.removeAttribute('src');
+      img.classList.add('hidden');
+      document.getElementById('idle-viewfinder').classList.remove('hidden');
+      document.getElementById('overlay-verdict').classList.add('hidden');
+      document.getElementById('overlay-led').classList.add('hidden');
+
+      const infoStatus = document.getElementById('info-status');
+      infoStatus.textContent = 'Menunggu Foto';
+      infoStatus.className = 'info-val';
+
+      const infoLed = document.getElementById('info-led');
+      infoLed.textContent = APP_MODE === 'iot' ? 'Otomatis' : 'Mirror TTA';
+      infoLed.className = 'info-val';
     }}
 
     function stopMonitoring() {{
@@ -912,19 +1092,12 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       const mIcon = document.getElementById('m-mon-icon');
       const mLabel = document.getElementById('m-mon-label');
 
-      btn.className = 'btn btn-success' + (currentSource === 'upload' ? ' hidden' : '');
+      btn.className = 'btn btn-success';
       icon.innerHTML = SVG_PLAY;
       label.textContent = 'Pantau 5 dtk';
-
-      if (currentSource === 'upload') {{
-        mBtn.className = 'btn btn-success';
-        mIcon.innerHTML = SVG_UPLOAD;
-        mLabel.textContent = 'Prediksi';
-      }} else {{
-        mBtn.className = 'btn btn-success';
-        mIcon.innerHTML = SVG_PLAY;
-        mLabel.textContent = 'Pantau 5 dtk';
-      }}
+      mBtn.className = 'btn btn-success';
+      mIcon.innerHTML = SVG_PLAY;
+      mLabel.textContent = 'Pantau 5 dtk';
     }}
 
     function stopLaptopCamera() {{
@@ -937,7 +1110,7 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       vid.srcObject = null;
       vid.classList.add('hidden');
       document.getElementById('laptop-dot').className = 'live-dot';
-      document.getElementById('laptop-status-text').textContent = 'Kamera siap digunakan';
+      document.getElementById('laptop-status-text').textContent = `${{getLocalCameraLabel()}} siap digunakan`;
       document.getElementById('btn-toggle-laptop-label').textContent = 'Nyalakan Kamera';
       document.getElementById('laptop-cam-select').classList.add('hidden');
     }}
@@ -954,7 +1127,7 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
           sel.classList.add('hidden');
           const opt = document.createElement('option');
           opt.value = cams[0]?.deviceId || '';
-          opt.textContent = cams[0]?.label || 'Kamera Default';
+          opt.textContent = cams[0]?.label || `${{getLocalCameraLabel()}} Default`;
           sel.appendChild(opt);
           return;
         }}
@@ -962,7 +1135,7 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
         cams.forEach((cam, idx) => {{
           const opt = document.createElement('option');
           opt.value = cam.deviceId;
-          opt.textContent = cam.label || `Kamera #${{idx + 1}}`;
+          opt.textContent = cam.label || `${{getLocalCameraLabel()}} #${{idx + 1}}`;
           sel.appendChild(opt);
         }});
         if (prev && cams.some(c => c.deviceId === prev)) sel.value = prev;
@@ -971,41 +1144,63 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
 
     async function startLaptopCamera() {{
       stopLaptopCamera();
+      if (!checkCameraSecurityContext()) return false;
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {{
-        showFeedback('Browser tidak mendukung akses kamera langsung pada origin ini. Gunakan tombol Unggah Foto.', 'error');
+        showFeedback(`Browser tidak mendukung akses ${{getLocalCameraLabel()}} pada perangkat ini.`, 'error');
         return false;
       }}
       const sel = document.getElementById('laptop-cam-select');
       const deviceId = sel.value;
-      const videoConstraints = deviceId
-        ? {{ deviceId: {{ exact: deviceId }}, width: {{ ideal: 640 }}, height: {{ ideal: 480 }} }}
-        : {{ facingMode: 'environment', width: {{ ideal: 640 }}, height: {{ ideal: 480 }} }};
-      try {{
-        laptopStream = await navigator.mediaDevices.getUserMedia({{ video: videoConstraints, audio: false }});
-        const vid = document.getElementById('laptop-video');
-        vid.srcObject = laptopStream;
-        document.getElementById('idle-viewfinder').classList.add('hidden');
-        document.getElementById('preview-image').classList.add('hidden');
-        vid.classList.remove('hidden');
-        document.getElementById('laptop-dot').className = 'live-dot streaming';
-        document.getElementById('laptop-status-text').textContent = 'Kamera aktif';
-        document.getElementById('btn-toggle-laptop-label').textContent = 'Matikan Kamera';
-        await refreshLaptopDevices();
-        showFeedback('');
-        return true;
-      }} catch (err) {{
-        showFeedback('Gagal menyalakan kamera: ' + err.message + '. Anda tetap bisa memakai Unggah Foto.', 'error');
+      const attempts = deviceId
+        ? [
+            {{ video: {{ deviceId: {{ exact: deviceId }}, width: {{ ideal: 640 }}, height: {{ ideal: 480 }} }}, audio: false }},
+            {{ video: {{ deviceId: {{ exact: deviceId }} }}, audio: false }},
+          ]
+        : [
+            {{ video: {{ facingMode: {{ ideal: 'environment' }}, width: {{ ideal: 640 }}, height: {{ ideal: 480 }} }}, audio: false }},
+            {{ video: {{ facingMode: 'environment' }}, audio: false }},
+            {{ video: true, audio: false }},
+          ];
+
+      let stream = null;
+      let lastErr = null;
+      for (const constraints of attempts) {{
+        try {{
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+          break;
+        }} catch (err) {{
+          lastErr = err;
+          if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {{
+            break;
+          }}
+        }}
+      }}
+
+      if (!stream) {{
+        const msg = lastErr ? lastErr.message : 'Kamera tidak tersedia';
+        showFeedback(`Gagal menyalakan ${{getLocalCameraLabel()}}: ${{msg}}`, 'error');
         return false;
       }}
+
+      laptopStream = stream;
+      const vid = document.getElementById('laptop-video');
+      vid.srcObject = laptopStream;
+      document.getElementById('idle-viewfinder').classList.add('hidden');
+      document.getElementById('preview-image').classList.add('hidden');
+      vid.classList.remove('hidden');
+      document.getElementById('laptop-dot').className = 'live-dot streaming';
+      document.getElementById('laptop-status-text').textContent = `${{getLocalCameraLabel()}} aktif`;
+      document.getElementById('btn-toggle-laptop-label').textContent = 'Matikan Kamera';
+      await refreshLaptopDevices();
+      updateSourceInfo();
+      showFeedback('');
+      return true;
     }}
 
     function toggleLaptopCamera() {{
       if (laptopStream) {{
         stopLaptopCamera();
-        const img = document.getElementById('preview-image');
-        if (!img.getAttribute('src')) {{
-          document.getElementById('idle-viewfinder').classList.remove('hidden');
-        }}
+        resetStageToIdle();
       }} else {{
         startLaptopCamera();
       }}
@@ -1016,59 +1211,31 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       showFeedback('');
 
       const tabEsp = document.getElementById('tab-esp32');
-      const tabUpload = document.getElementById('tab-upload');
       const tabLaptop = document.getElementById('tab-laptop');
       const panelEsp = document.getElementById('panel-esp32');
-      const panelUpload = document.getElementById('panel-upload');
       const panelLaptop = document.getElementById('panel-laptop');
 
-      [tabEsp, tabUpload, tabLaptop].forEach(t => {{
+      [tabEsp, tabLaptop].forEach(t => {{
         if (!t) return;
         t.setAttribute('aria-selected', 'false');
         t.classList.remove('active');
       }});
-      [panelEsp, panelUpload, panelLaptop].forEach(p => {{
+      [panelEsp, panelLaptop].forEach(p => {{
         if (p) p.classList.add('hidden');
       }});
 
-      const btnMonitor = document.getElementById('btn-monitor');
-      const btnCaptureLabel = document.getElementById('btn-capture-label');
-      const mCapLabel = document.getElementById('m-capture-label');
-      const mBtnMon = document.getElementById('m-btn-monitor');
-      const mMonIcon = document.getElementById('m-mon-icon');
-      const mMonLabel = document.getElementById('m-mon-label');
-
       if (source === 'esp32') {{
         stopLaptopCamera();
+        resetStageToIdle();
         if (tabEsp) {{ tabEsp.setAttribute('aria-selected', 'true'); tabEsp.classList.add('active'); }}
         if (panelEsp) panelEsp.classList.remove('hidden');
-        btnCaptureLabel.textContent = 'Ambil Foto & Prediksi';
-        mCapLabel.textContent = 'Ambil Foto';
-        btnMonitor.classList.remove('hidden');
-        mBtnMon.onclick = toggleMonitoring;
-        mMonIcon.innerHTML = SVG_PLAY;
-        mMonLabel.textContent = 'Pantau 5 dtk';
-      }} else if (source === 'upload') {{
-        stopLaptopCamera();
-        if (tabUpload) {{ tabUpload.setAttribute('aria-selected', 'true'); tabUpload.classList.add('active'); }}
-        if (panelUpload) panelUpload.classList.remove('hidden');
-        btnCaptureLabel.textContent = pendingUploadFile ? 'Prediksi Foto Terpilih' : 'Pilih & Prediksi Foto';
-        mCapLabel.textContent = 'Pilih Foto';
-        btnMonitor.classList.add('hidden');
-        mBtnMon.onclick = secondaryMobileAction;
-        mMonIcon.innerHTML = SVG_UPLOAD;
-        mMonLabel.textContent = 'Prediksi';
       }} else {{
         stopMonitoring();
+        resetStageToIdle();
         if (tabLaptop) {{ tabLaptop.setAttribute('aria-selected', 'true'); tabLaptop.classList.add('active'); }}
         if (panelLaptop) panelLaptop.classList.remove('hidden');
         refreshLaptopDevices();
-        btnCaptureLabel.textContent = 'Ambil Foto & Prediksi';
-        mCapLabel.textContent = 'Ambil Foto';
-        btnMonitor.classList.remove('hidden');
-        mBtnMon.onclick = toggleMonitoring;
-        mMonIcon.innerHTML = SVG_PLAY;
-        mMonLabel.textContent = 'Pantau 5 dtk';
+        checkCameraSecurityContext();
       }}
       updateSourceInfo();
     }}
@@ -1078,11 +1245,9 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       if (currentSource === 'esp32') {{
         const val = document.getElementById('esp32-url-input').value.replace(/^https?:\\/\\//, '');
         el.textContent = val || '192.168.4.1';
-      }} else if (currentSource === 'upload') {{
-        el.textContent = pendingUploadFile ? pendingUploadFile.name : 'Unggah Foto';
       }} else {{
         const sel = document.getElementById('laptop-cam-select');
-        el.textContent = (sel && sel.options[sel.selectedIndex]?.text) || 'Kamera Laptop';
+        el.textContent = (sel && sel.options[sel.selectedIndex]?.text) || getLocalCameraLabel();
       }}
     }}
 
@@ -1107,7 +1272,6 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       }} else {{
         vid.classList.add('hidden');
         if (data.image_data_uri) img.src = data.image_data_uri;
-        else if (options.previewUrl) img.src = options.previewUrl;
         img.classList.remove('hidden');
       }}
 
@@ -1239,54 +1403,9 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       const res = await fetch('/api/v1/predict', {{ method: 'POST', body: fd }});
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || 'Gagal memprediksi foto kamera');
-      applyClassificationView(data, {{ keepVideoVisible: true, badgeLabel: 'Kamera' }});
+      applyClassificationView(data, {{ keepVideoVisible: true, badgeLabel: getLocalCameraLabel() }});
       updateSourceInfo();
       showFeedback('');
-    }}
-
-    async function predictUploadFile(file) {{
-      if (!file) return;
-      const previewUrl = URL.createObjectURL(file);
-      const fd = new FormData();
-      fd.append('file', file);
-      const res = await fetch('/api/v1/predict', {{ method: 'POST', body: fd }});
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || 'Gagal memprediksi gambar');
-      applyClassificationView(data, {{ previewUrl, badgeLabel: 'Unggah' }});
-      document.getElementById('info-source').textContent = file.name;
-      showFeedback('');
-    }}
-
-    function triggerUpload() {{
-      document.getElementById('file-upload-input').click();
-    }}
-
-    async function handleFilePicked(inputEl) {{
-      const [file] = inputEl.files || [];
-      if (!file) return;
-      pendingUploadFile = file;
-      if (APP_MODE === 'deployment' && currentSource !== 'upload') {{
-        switchSource('upload');
-      }}
-      stopLaptopCamera();
-      const previewUrl = URL.createObjectURL(file);
-      document.getElementById('idle-viewfinder').classList.add('hidden');
-      const img = document.getElementById('preview-image');
-      img.src = previewUrl;
-      img.classList.remove('hidden');
-      if (currentSource === 'upload') {{
-        document.getElementById('btn-capture-label').textContent = 'Prediksi Foto Terpilih';
-      }}
-      await setBusyAndRun(() => predictUploadFile(file));
-      inputEl.value = '';
-    }}
-
-    function secondaryMobileAction() {{
-      if (pendingUploadFile) {{
-        setBusyAndRun(() => predictUploadFile(pendingUploadFile));
-      }} else {{
-        triggerUpload();
-      }}
     }}
 
     async function setBusyAndRun(fn) {{
@@ -1318,14 +1437,8 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     async function captureAndPredict() {{
       if (currentSource === 'esp32') {{
         await setBusyAndRun(predictEsp32Once);
-      }} else if (currentSource === 'laptop') {{
-        await setBusyAndRun(predictLaptopOnce);
       }} else {{
-        if (pendingUploadFile) {{
-          await setBusyAndRun(() => predictUploadFile(pendingUploadFile));
-        }} else {{
-          triggerUpload();
-        }}
+        await setBusyAndRun(predictLaptopOnce);
       }}
     }}
 
@@ -1352,7 +1465,6 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
     }}
 
     function toggleMonitoring() {{
-      if (currentSource === 'upload') return;
       if (isMonitoring) {{
         stopMonitoring();
         return;
@@ -1387,26 +1499,10 @@ def render_rapiin_page(mode: str = "iot", has_samples: bool = False) -> str:
       if (laptopStream) startLaptopCamera();
     }});
 
-    // Drag-and-drop image support directly on the 4:3 viewfinder
-    const viewfinder = document.getElementById('viewfinder');
-    viewfinder.addEventListener('dragover', (e) => {{
-      e.preventDefault();
-      viewfinder.classList.add('drop-active');
-    }});
-    viewfinder.addEventListener('dragleave', () => {{
-      viewfinder.classList.remove('drop-active');
-    }});
-    viewfinder.addEventListener('drop', async (e) => {{
-      e.preventDefault();
-      viewfinder.classList.remove('drop-active');
-      const [file] = e.dataTransfer?.files || [];
-      if (!file || !file.type.startsWith('image/')) return;
-      pendingUploadFile = file;
-      stopLaptopCamera();
-      await setBusyAndRun(() => predictUploadFile(file));
-    }});
+    applyDeviceCameraLabels();
+    window.matchMedia('(max-width: 639px)').addEventListener('change', applyDeviceCameraLabels);
+    if (currentSource === 'laptop') checkCameraSecurityContext();
   </script>
 </body>
 </html>
 """
-

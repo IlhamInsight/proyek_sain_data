@@ -6,13 +6,17 @@
 *.env
 **/.env
 !.env.example
+!*.example.env
 .credentials/
 secrets/
 *.pem
 *.key
 *.cert
+*.crt
 *.pfx
 *.p12
+.ssl_cert/
+rapiin_ssl/
 credentials.json
 client_secret*.json
 
@@ -179,5 +183,6 @@ temp/
 # ==============================================================================
 # Standalone / External Repositories & IoT Snapshots
 # ==============================================================================
+deploy-repos/
 src/3-tutupan_lahan/6-deployment/standalone_streamlit_app/
-src/5-klasifikasi_citra/7-modul_iot/captures/
+src/5-klasifikasi_citra/6-deployment/modul_iot/captures/

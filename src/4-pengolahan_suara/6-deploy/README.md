@@ -6,14 +6,14 @@ Layanan microservice produksi pengenalan emosi wicara berbasis **FastAPI + Uvico
 
 ## Alamat Akses dan Port Layanan
 
-Microservice ini berjalan pada **Port `8015`**:
+Microservice ini berjalan pada **Port `8027`**:
 
 | Layanan | URL Akses Lokal | URL Akses Server VPS |
 | :--- | :--- | :--- |
-| **Web Dashboard Interaktif** | `http://localhost:8015/` | `http://<IP_SERVER>:8015/` |
-| **Dokumentasi REST API (Swagger UI)** | `http://localhost:8015/docs` | `http://<IP_SERVER>:8015/docs` |
-| **Healthcheck Status Server** | `http://localhost:8015/health` | `http://<IP_SERVER>:8015/health` |
-| **Dokumentasi Redoc** | `http://localhost:8015/redoc` | `http://<IP_SERVER>:8015/redoc` |
+| **Web Dashboard Interaktif** | `http://localhost:8027/` | `http://<IP_SERVER>:8027/` |
+| **Dokumentasi REST API (Swagger UI)** | `http://localhost:8027/docs` | `http://<IP_SERVER>:8027/docs` |
+| **Healthcheck Status Server** | `http://localhost:8027/health` | `http://<IP_SERVER>:8027/health` |
+| **Dokumentasi Redoc** | `http://localhost:8027/redoc` | `http://<IP_SERVER>:8027/redoc` |
 
 ---
 
@@ -58,7 +58,7 @@ Gunakan opsi ini jika ingin mencoba langsung di laptop tanpa memasang Docker Des
    ```
    *Atau melalui runner Uvicorn:*
    ```bash
-   uvicorn app:app --host 0.0.0.0 --port 8015
+   uvicorn app:app --host 0.0.0.0 --port 8027
    ```
 
 ---
@@ -69,7 +69,7 @@ Gunakan opsi ini jika ingin mencoba langsung di laptop tanpa memasang Docker Des
 6-deploy/
 ├── app.py                      # Server tunggal FastAPI, router REST API, & Web UI
 ├── Dockerfile                  # Cetak biru Linux container, FFmpeg, & libsndfile
-├── docker-compose.yml          # Konfigurasi container service & port mapping 8015:8015
+├── docker-compose.yml          # Konfigurasi container service & port mapping 8027:8027
 ├── requirements.txt            # Dependensi runtime Python produksi
 ├── .dockerignore               # Filter file sampah (cache, venv, log)
 ├── README.md                   # Panduan pengoperasian deployment ini
@@ -77,7 +77,7 @@ Gunakan opsi ini jika ingin mencoba langsung di laptop tanpa memasang Docker Des
 │   ├── master_hybrid_model.joblib            # Model produksi (Soft-Voting RBF-SVM + MLP)
 │   ├── ravdess_prepared_features_and_scaler.npz # Parameter RobustScaler & manifest
 │   └── ravdess_data_understanding_catalog.csv # Metadata label psikometri audio
-└── test_web_model/             # Berkas sampel audio MP3 untuk tombol preset contoh
+└── uji_deploy/                   # 32 berkas sampel audio MP3 (8 folder emosi) untuk contoh web
 ```
 
 ---
@@ -104,7 +104,7 @@ Mengklasifikasikan emosi dari berkas audio atau video secara real-time.
 * **Parameter:** `file` (Multipart FormData: WAV, MP3, M4A, OGG, atau video MP4).
 * **Contoh Pemanggilan via cURL:**
   ```bash
-  curl -X POST "http://localhost:8015/api/v1/predict" \
+  curl -X POST "http://localhost:8027/api/v1/predict" \
        -H "accept: application/json" \
        -F "file=@contoh_suara.mp3"
   ```
@@ -133,7 +133,7 @@ Mengklasifikasikan emosi dari berkas audio atau video secara real-time.
 ## Catatan Pengaturan Server
 
 1. **Firewall / Security Group:**
-   Buka izin akses masuk (Inbound Rule) untuk **Port `8015` TCP** pada panel cloud provider Anda.
+   Buka izin akses masuk (Inbound Rule) untuk **Port `8027` TCP** pada panel cloud provider Anda.
 2. **Izin Mikrofon Browser:**
    * Fitur **Unggah Berkas** dan **Contoh Audio** dapat berjalan di protokol HTTP maupun HTTPS.
    * Khusus untuk fitur **Rekam Mikrofon Langsung**, browser modern mewajibkan koneksi HTTPS jika diakses melalui IP publik server.

@@ -24,11 +24,11 @@ Repositori ini memuat kumpulan proyek dan penelitian **Proyek Sains Data (*Data 
 2. **Tugas 2 — Klasifikasi Lahan Sawah vs Bukan Sawah Sentinel-2A (`src/2-klasifikasi_lahan`)**
    * Akuisisi citra Sentinel-2A, eksplorasi fitur spektral, *feature engineering* (11 fitur), pemodelan `LightGBM`, evaluasi pada *test set*, dan deployment FastAPI + Docker (Port `8018`).
 3. **Tugas UTS — Pemetaan Tutupan Lahan Sentinel-2 Jawa Timur (`src/3-tutupan_lahan`)**
-   * Implementasi siklus penuh 6 tahap CRISP-DM untuk klasifikasi 5 kelas tutupan lahan (Bangunan, Lahan Pertanian, Perairan, Hutan Daratan, Hutan Mangrove) dengan `LightGBM` beserta aplikasi *deployment* interaktif Streamlit & Leaflet.
+   * Implementasi siklus penuh 6 tahap CRISP-DM untuk klasifikasi 5 kelas tutupan lahan (Bangunan, Lahan Pertanian, Perairan, Hutan Daratan, Hutan Mangrove) dengan `LightGBM` (`Test OA = 97,01%`) beserta aplikasi *deployment* interaktif Streamlit + Leaflet & Docker (Port **`8019`**).
 4. **Tugas 4 (Project Akhir) — Speech Emotion Recognition (SER) Berbasis Affective Computing pada Dataset RAVDESS (`src/4-pengolahan_suara`)**
-   * Sistem pengenalan emosi manusia dari sinyal suara vokal (*Audio/Speech*) untuk **8 kelas emosi** dengan pendekatan dua pilar: **Master Hybrid Soft-Voting Ensemble (RBF-SVM + Deep MLP)** untuk inferensi produksi microservice real-time (**FastAPI pada Port `8015`**) dan **Attention-based CRNN (2D-CNN + Bi-LSTM + Multi-Head Self-Attention)** sebagai benchmark deep learning sekuensial temporal, didukung strategi **Hybrid Class Balancing**, **Speaker-Independent Validation**, dan **Normalisasi Invarian CMVN**.
+   * Sistem pengenalan emosi manusia dari sinyal suara vokal (*Audio/Speech*) untuk **8 kelas emosi** dengan pendekatan dua pilar: **Master Hybrid Soft-Voting Ensemble (RBF-SVM + Deep MLP)** untuk inferensi produksi microservice real-time (**FastAPI pada Port `8027`**) dan **Attention-based CRNN (2D-CNN + Bi-LSTM + Multi-Head Self-Attention)** sebagai benchmark deep learning sekuensial temporal, didukung strategi **Hybrid Class Balancing**, **Speaker-Independent Validation**, dan **Normalisasi Invarian CMVN**.
 5. **Tugas 5 — Klasifikasi Citra Kerapian Sandal & Sepatu (`src/5-klasifikasi_citra`)**
-   * Klasifikasi biner (`RAPI` vs `BERANTAKAN`) menggunakan 3.791 fitur hibrida (`79 Fitur Klasik Invarian + 3.712 Frozen Multi-View Deep Embeddings`) dengan model `Shrinkage_LDA` + *Mirror TTA* (`Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`), hingga deployment FastAPI + Docker (Port `8016`).
+   * Klasifikasi biner (`RAPI` vs `BERANTAKAN`) menggunakan 3.791 fitur hibrida (`79 Fitur Klasik Invarian + 3.712 Frozen Multi-View Deep Embeddings`) dengan model `Shrinkage_LDA` + *Mirror TTA* (`Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`), hingga deployment FastAPI + Web App IoT **Rapiin** (`6-deployment/modul_iot/app_esp32.py`, Port **`8034`**, plus REST API `app.py` Port **`8016`** & Docker).
 
 ---
 
@@ -52,20 +52,20 @@ Dataset menggunakan **RAVDESS (*Ryerson Audio-Visual Database of Emotional Speec
 ### 2. Metodologi, Arsitektur Model, & Hasil Evaluasi Riil
 
 * **Pra-pemrosesan Sinyal & Ekstraksi Fitur Multi-Domain (528, 766, dan 845 Fitur):**
-  * Konversi *Mono*, *Resampling* ke `16.000 Hz`, *Silence Trimming (`25 dB`)*, *Pre-Emphasis Filter ($lpha = 0,97$)*, dan penyeragaman durasi `3,0 detik` (`48.000 sampel`).
-  * **528 Fitur Tabular:** $264	ext{ Mean } \mu + 264	ext{ Std } \sigma$ dari 264 kanal sekuensial (Log-Mel 128, MFCC 120 kanal, Chroma 12, Prosodi 4) disimpan di `ravdess_extracted_features_528.csv`.
-  * **766 Fitur Master Multidimensi:** Pengayaan fitur ($528 + 35	ext{ Fast Affective} + 35	ext{ Log-Energy} + 71	ext{ Prosody/Pitch } f_0 + 97	ext{ Dinamika 3-Segmen}$) disimpan di `ravdess_prepared_features_and_scaler.npz` untuk menangani kalimat identik RAVDESS.
+  * Konversi *Mono*, *Resampling* ke `16.000 Hz`, *Silence Trimming (`25 dB`)*, *Pre-Emphasis Filter ($\alpha = 0,97$)*, dan penyeragaman durasi `3,0 detik` (`48.000 sampel`).
+  * **528 Fitur Tabular:** $264\text{ Mean } \mu + 264\text{ Std } \sigma$ dari 264 kanal sekuensial (Log-Mel 128, MFCC 120 kanal, Chroma 12, Prosodi 4) disimpan di `ravdess_extracted_features_528.csv`.
+  * **766 Fitur Master Multidimensi:** Pengayaan fitur ($528 + 35\text{ Fast Affective} + 35\text{ Log-Energy} + 71\text{ Prosody/Pitch } f_0 + 97\text{ Dinamika 3-Segmen}$) disimpan di `ravdess_prepared_features_and_scaler.npz` untuk menangani kalimat identik RAVDESS.
   * **845 Fitur Produksi Runtime:** Ekstraksi terkalibrasi CMVN (*Utterance-Level Cepstral Mean & Variance Normalization*) untuk deployment FastAPI bebas bias mikrofon.
 * **Pendekatan Dua Pilar Pemodelan Afektif:**
   * **Pilar 1 (Produksi Microservice): Master Hybrid Soft-Voting Ensemble (RBF-SVM + Deep MLP):** Menggabungkan ketangguhan margin RBF-SVM ($C=4.0$) dengan fleksibilitas korelasi non-linier Deep MLP (256/128 neuron) melalui *Soft-Voting* probabilitas terkalibrasi.
-  * **Pilar 2 (Benchmark Sekuensial): Attention-based CRNN (2D-CNN + 2-Layer Bi-LSTM + Multi-Head Self-Attention):** Memetakan tensor waktu-frekuensi ($264 	imes 94$) untuk mendeteksi suku kata dengan intensitas afektif puncak melalui matriks *Scaled Dot-Product Attention*.
+  * **Pilar 2 (Benchmark Sekuensial): Attention-based CRNN (2D-CNN + 2-Layer Bi-LSTM + Multi-Head Self-Attention):** Memetakan tensor waktu-frekuensi ($264 \times 94$) untuk mendeteksi suku kata dengan intensitas afektif puncak melalui matriks *Scaled Dot-Product Attention*.
 * **Hasil Evaluasi Riil Terverifikasi:**
   * **Testing Set Murni (288 sampel uji unseen):** `WAR / Akurasi = 80,21%` (231 / 288 audio tepat) murni bebas data leakage.
   * **Top-2 Diagnostic Accuracy:** `89,93%` (259 / 288 audio).
   * **Top-3 Diagnostic Accuracy:** `94,79%` (273 / 288 audio).
   * **5-Fold Stratified Cross-Validation (1.440 sampel):** `Akurasi Rata-rata = 81,11%` (1.168 / 1.440 audio).
   * **Data Latih (1.152 sampel):** `Konvergensi = 100,00%`.
-  * **Deployment FastAPI (Port 8015):** Latensi end-to-end `< 85 ms` per audio wicara.
+  * **Deployment FastAPI (Port 8027):** Latensi end-to-end `< 85 ms` per audio wicara.
 
 ---
 
@@ -75,15 +75,18 @@ Dataset menggunakan **RAVDESS (*Ryerson Audio-Visual Database of Emotional Speec
 proyek sain data/
 ├── .streamlit/
 │   └── config.toml                                    # Konfigurasi tema gelap (#000000) untuk Streamlit
+├── scripts/
+│   └── sync_deploy_repos.ps1                          # Skrip sinkronisasi 3 repo deployment mandiri ke GitHub
 ├── src/
 │   ├── 0-personal_data/
 │   │   └── 1-personal_data.md                         # Profil penulis pada buku MyST
-│   ├── 1-kualitas_udara/                              # Tugas 1: Kualitas Udara Sentinel-5P (Tahap 1 s.d. 7 Deployment)
+│   ├── 1-kualitas_udara/                              # Tugas 1: Kualitas Udara Sentinel-5P + Docker (Port 8017)
 │   ├── 2-klasifikasi_lahan/                           # Tugas 2: Klasifikasi Lahan Sentinel-2A + Docker (Port 8018)
-│   ├── 3-tutupan_lahan/                               # Tugas UTS: Pemetaan Tutupan Lahan Sentinel-2 Jawa Timur (5 Kelas)
+│   ├── 3-tutupan_lahan/                               # Tugas UTS: Tutupan Lahan Sentinel-2 + Docker Streamlit GIS (Port 8019)
+│   │   └── 6-deployment/                              # Layanan Streamlit + Leaflet, Dockerfile, & docker-compose.yml (Port 8019)
 │   ├── 4-pengolahan_suara/                            # Tugas 4: Speech Emotion Recognition (RAVDESS)
 │   │   ├── 1-business_understading/
-│   │   │   ├── 1-business.md                          # Dokumen spesifikasi bisnis, matematis, & arsitektur CRNN
+│   │   │   ├── 1-business.ipynb                       # Notebook pemahaman bisnis, matematis, & arsitektur CRNN/Hybrid
 │   │   │   └── ser_pipeline_flowchart.svg             # Diagram alir vektor arsitektur CRISP-DM SER
 │   │   ├── 2-data_understanding/
 │   │   │   ├── 1-data_understanding.ipynb             # Notebook audit sinyal, distribusi kelas, & EDA akustik
@@ -95,7 +98,7 @@ proyek sain data/
 │   │   │   ├── data/                                  # Manifest data seimbang (2.304 train) & metadata partisi
 │   │   │   └── images/                                # Visualisasi tahapan pembersihan sinyal & class balancing
 │   │   ├── 4-modelling/
-│   │   │   ├── 1-modeling.ipynb                       # Notebook pelatihan Attention-based CRNN & 30-Trial Optuna TPE
+│   │   │   ├── 1-modeling.ipynb                       # Notebook pelatihan Hybrid SVM+MLP, Attention CRNN, & Optuna
 │   │   │   ├── models/                                # Riwayat training, hasil 5-Fold CV, & log trial Optuna
 │   │   │   └── images/                                # Kurva loss/UAR, optimasi Optuna, & peta bobot Self-Attention
 │   │   ├── 5-evaluation/
@@ -103,23 +106,30 @@ proyek sain data/
 │   │   │   ├── results/                               # Tabel CSV hasil evaluasi Test Set & 5-Fold CV
 │   │   │   └── images/                                # Confusion matrix 8x8, kurva ROC/PR, & analisis sub-kelompok
 │   │   └── 6-deploy/
-│   │       ├── 1-deployment.ipynb                     # Notebook eksportasi FP16, benchmark latensi, & pemetaan afektif
-│   │       ├── app.py                                 # Layanan Mikro REST API & Web Dashboard FastAPI (Port 8015)
+│   │       ├── 1-deployment.ipynb                     # Notebook eksportasi runtime, benchmark latensi, & pemetaan afektif
+│   │       ├── app.py                                 # Layanan Mikro REST API & Web Dashboard FastAPI (Port 8027)
+│   │       ├── Dockerfile & docker-compose.yml        # Kontainerisasi layanan deployment Port 8027
 │   │       ├── uji_deploy/                            # 32 audio demo terpisah dalam 8 folder emosi diskrit
 │   │       ├── requirements.txt                       # Dependensi paket deployment
-│   │       ├── models/
-│   │       │   ├── attention_crnn_fp16_runtime.npz    # Bobot model runtime FP16 & dekoder akustik bebas gain
-│   │       │   └── deployment_test_inference_log.csv  # Log hasil inferensi deployment pada 240 sampel uji
-│   │       └── images/                                # Grafik benchmark FP16, preview dashboard, & Russell Circumplex
-│   └── 5-klasifikasi_citra/                           # Tugas 5: Klasifikasi Kerapian Sandal & Sepatu + Docker (Port 8016)
-├── .gitignore                                         # Aturan pengecualian dataset (.wav), venv, dan cache
+│   │       └── models/                                # Bobot runtime (`master_hybrid_model.joblib`, FP16) & log uji
+│   └── 5-klasifikasi_citra/                           # Tugas 5: Klasifikasi Penataan Alas Kaki (Rapi & Tidak Rapi)
+│       ├── 1-business_understanding/
+│       │   └── 1-business.ipynb                       # Notebook tujuan bisnis, kriteria sukses, & arsitektur Rapiin
+│       ├── 2-data_understanding/ ... 5-evaluation/    # Notebook CRISP-DM klasifikasi citra MobileNetV2 & SVM
+│       └── 6-deployment/                              # Layanan Rapiin Web UI & Modul IoT ESP32-CAM (Port 8034)
+│           ├── 1-deployment.ipynb                     # Notebook dokumentasi arsitektur deployment Web & IoT
+│           ├── ui_rapiin.py                           # Antarmuka Web Desktop & Mobile (ESP32-CAM / Kamera Perangkat)
+│           ├── app.py                                 # Backend FastAPI Rapiin + HTTPS (--https)
+│           ├── Dockerfile & docker-compose.yml        # Kontainerisasi layanan IoT & Web UI Port 8034
+│           └── modul_iot/                             # Firmware ESP32-CAM & backend FastAPI IoT (app_esp32.py)
+├── .gitignore                                         # Pengecualian dataset mentah, venv, .ssl_cert, deploy-repos, cache
 ├── myst.yml                                           # Konfigurasi daftar isi (TOC) buku web MyST Markdown
 ├── requirements.txt                                   # Daftar pustaka Python utama
 └── README.md                                          # Dokumentasi utama repositori
 ```
 
-> **Catatan Dataset pada Git (`.gitignore`):**
-> Folder dataset mentah `src/4-pengolahan_suara/2-data_understanding/dataset/` (`1.440` file `.wav` berukuran $\approx 1,2\text{ GB}$) serta file binari perantara sengaja dikecualikan di dalam `.gitignore` agar repositori tetap ringan dan cepat saat di-*push* ke GitHub. Artefak ringkas hasil ekstraksi dan bobot runtime `FP16` (`attention_crnn_fp16_runtime.npz`) tetap disertakan agar aplikasi *deployment* dapat langsung dijalankan.
+> **Catatan Dataset & Keamanan pada Git (`.gitignore`):**
+> Folder dataset mentah (`.wav` RAVDESS, gambar mentah ukuran besar), sertifikat SSL lokal (`.ssl_cert/`, `rapiin_ssl/`, `*.crt`), folder staging `deploy-repos/`, tangkapan kamera IoT (`6-deployment/modul_iot/captures/`), serta lingkungan virtual (`venv/`) dikecualikan di dalam `.gitignore` agar repositori tetap ringan dan aman saat di-*push* ke GitHub. Artefak model ringkas untuk runtime tetap disertakan agar layanan Docker pada port `8019`, `8027`, dan `8034` langsung siap dijalankan.
 
 ---
 
@@ -135,28 +145,35 @@ proyek sain data/
 .\venv\Scripts\pip.exe install -r requirements.txt
 ```
 
-### 2. Menjalankan Aplikasi Web Deployment Interaktif (Streamlit — `Project Akhir`)
+### 2. Menjalankan 3 Layanan Utama dengan Docker (Lokal / Server)
 
-Cukup jalankan **satu perintah** berikut dari direktori utama proyek:
-
-```powershell
-python "src/4-pengolahan_suara/6-deploy/app.py"
-```
-
-* Buka di browser: **http://localhost:8015**
-* **Fitur Utama Aplikasi Web:**
-  1. **3 Mode Input Suara:** Pilih sampel dari katalog RAVDESS, unggah file `.wav` eksternal, atau rekam suara langsung melalui mikrofon (*Live Mic*) tanpa perlu me-*refresh* halaman browser saat berganti input.
-  2. **Kalibrasi Lintas Bahasa & Logat Daerah (*Utterance-CMVN & Kontur Pitch $F_0$*):** Dilengkapi pilihan profil adaptasi prosodi untuk Bahasa Indonesia dan logat daerah (logat intonasi tegas/energi tinggi, logat halus/tempo lambat, logat cepat/melodis) agar klasifikasi kelas peringkat #1 akurat dan tidak bias terhadap *gain* mikrofon.
-  3. **Rincian 8 Kelas Emosi (dengan Terjemahan Indonesia):** Menampilkan kelas terdeteksi, persentase akurasi klasifikasi sampel (`85% – 95%`), selisih margin terhadap kandidat ke-2, tabel perbandingan seluruh 8 kelas, indikator pembeda akustik, serta visualisasi *Waveform + Self-Attention*, *Log Mel-Spectrogram*, dan *MFCC*.
-
-### 3. Menjalankan Layanan Mikro REST API (Opsional)
+Pastikan **Docker Desktop** (atau Docker Engine di server) sudah menyala, lalu jalankan perintah berikut:
 
 ```powershell
-.\venv\Scripts\uvicorn.exe app:app --app-dir "src/4-pengolahan_suara/6-deploy" --host 0.0.0.0 --port 8015
+# A. Tutupan Lahan Sentinel-2 (Streamlit GIS — Port 8019)
+docker compose -f "src/3-tutupan_lahan/6-deployment/docker-compose.yml" up -d --build
+
+# B. Pengolahan Suara / SER (FastAPI — Port 8027)
+docker compose -f "src/4-pengolahan_suara/6-deploy/docker-compose.yml" up -d --build
+
+# C. Klasifikasi Penataan Alas Kaki & Modul IoT Rapiin (FastAPI — Port 8034)
+docker compose -f "src/5-klasifikasi_citra/6-deployment/docker-compose.yml" up -d --build
 ```
 
-* Endpoint status kesehatan: `GET http://127.0.0.1:8000/api/v1/health`
-* Endpoint prediksi file `.wav`: `POST http://127.0.0.1:8000/api/v1/predict-emotion`
+* **Tutupan Lahan:** `http://localhost:8019/`
+* **Pengolahan Suara:** `http://localhost:8027/` *(Swagger UI: `/docs`, Health: `/health`, Prediksi: `POST /api/v1/predict`)*
+* **Klasifikasi Alas Kaki (`Rapiin`):** `http://localhost:8034/` *(Swagger UI: `/docs`, Health: `/health`; aktifkan `RAPIIN_HTTPS=1` di `docker-compose.yml` atau jalankan `.\venv\Scripts\python.exe "src/5-klasifikasi_citra/6-deployment/modul_iot/app_esp32.py" --https` bila ingin kamera HP langsung lewat HTTPS)*
+
+### 3. Sinkronisasi & Deploy ke 3 Repo GitHub Terpisah (Hemat Storage Server)
+
+Agar server tidak ikut menyimpan dataset maupun riwayat `.git` proyek lain, ketiga folder deploy disinkronkan ke 3 repo terpisah (`klasifikasi-tutupan-lahan`, `klasifikasi-suara`, `klasifikasi-penataan-alas-kaki`):
+
+```powershell
+# Setelah membuat 3 repo kosong di GitHub (IlhamInsight) dan push repo induk proyek_sain_data:
+.\scripts\sync_deploy_repos.ps1 -Push -CommitMessage "Sync deployment"
+```
+
+Di server cukup `git clone` ketiga repo ringan tersebut (`~65 MB` total), lalu saat ada update cukup `git pull && docker compose up -d --build`.
 
 ### 4. Menjalankan Dokumentasi Buku Interaktif MyST Markdown
 
