@@ -196,7 +196,9 @@ foreach ($t in $Targets) {
     if ($pending) {
         if ($Push) {
             git -C $dest commit -m $CommitMessage
+            if ($LASTEXITCODE -ne 0) { throw "git commit gagal untuk [$name]" }
             git -C $dest push -u origin $Branch
+            if ($LASTEXITCODE -ne 0) { throw "git push gagal untuk [$name] ke $remoteUrl" }
             Write-Host "  Status                   : COMMIT & PUSHED ke $remoteUrl ($Branch)" -ForegroundColor Green
         } else {
             Write-Host "  Status                   : Siap commit & push (jalankan dengan -Push setelah repo GitHub dibuat)" -ForegroundColor Yellow
@@ -211,6 +213,7 @@ foreach ($t in $Targets) {
 
         if (-not $hasUpstream -or [int]$aheadCount -gt 0) {
             git -C $dest push -u origin $Branch
+            if ($LASTEXITCODE -ne 0) { throw "git push gagal untuk [$name] ke $remoteUrl" }
             Write-Host "  Status                   : PUSHED commit lokal ke $remoteUrl ($Branch)" -ForegroundColor Green
         } else {
             Write-Host "  Status                   : Sudah sinkron & up-to-date dengan GitHub" -ForegroundColor DarkGray
