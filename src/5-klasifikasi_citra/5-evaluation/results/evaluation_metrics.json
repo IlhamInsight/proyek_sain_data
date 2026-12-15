@@ -1,5 +1,5 @@
 {
-  "model_name": "PCA + LinearDiscriminantAnalysis (Shrinkage=0.50)",
+  "model_name": "LinearDiscriminantAnalysis (Shrinkage=0.50; proyeksi PCA)",
   "test_groups": [
     "kelompok 2"
   ],

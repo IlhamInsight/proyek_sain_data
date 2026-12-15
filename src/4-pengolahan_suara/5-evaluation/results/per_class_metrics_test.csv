@@ -1,9 +1,9 @@
-Kode,Kelas Emosi,Jumlah Sampel (Support),Prediksi Benar (TP),Presisi (%),Recall / Akurasi Kelas (%),F1-Score (%)
-0,Neutral,19,14,60.87,73.68,66.67
-1,Calm,38,29,76.32,76.32,76.32
-2,Happy,38,30,81.08,78.95,80.0
-3,Sad,38,31,67.39,81.58,73.81
-4,Angry,39,33,94.29,84.62,89.19
-5,Fearful,39,29,90.62,74.36,81.69
-6,Disgust,38,32,82.05,84.21,83.12
-7,Surprised,39,33,86.84,84.62,85.71
+Kode,Emosi,Support,Benar (TP),Precision (%),Recall (%),F1-Score (%)
+0,Neutral,19,15,62.5,78.95,69.77
+1,Calm,38,31,86.11,81.58,83.78
+2,Happy,38,27,77.14,71.05,73.97
+3,Sad,38,32,72.73,84.21,78.05
+4,Angry,39,33,86.84,84.62,85.71
+5,Fearful,39,31,91.18,79.49,84.93
+6,Disgust,38,30,83.33,78.95,81.08
+7,Surprised,39,32,78.05,82.05,80.0

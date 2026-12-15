@@ -19,7 +19,7 @@
     ARSITEKTUR END-TO-END 6 TAHAPAN SPEECH EMOTION RECOGNITION (CRISP-DM)
   </text>
   <text x="570" y="64" text-anchor="middle" font-size="13" fill="#94a3b8">
-    Paradigma Affective Computing Terpadu: Attention-CRNN Tunggal &amp; Dual-Artifact Storage Efisien
+    Pipeline 1 Model Final Terpadu: SVC Kernel RBF (850 Fitur CMVN) • Optuna • FastAPI Port 8054
   </text>
 
   <!-- ==================== ROW 1: TAHAP 1, 2, 3 ==================== -->
@@ -32,82 +32,79 @@
     <text x="28" y="26" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">1</text>
     <text x="52" y="26" font-size="13.5" font-weight="bold" fill="#38bdf8">BUSINESS &amp; DATA UNDERSTANDING</text>
 
-    <!-- Sub-boxes -->
     <rect x="16" y="54" width="298" height="44" rx="6" fill="#0f172a" stroke="#1e3a5f" stroke-width="1.2"/>
-    <text x="28" y="73" font-size="11.5" font-weight="600" fill="#f8fafc">Fondasi Teori Affective Computing</text>
-    <text x="28" y="90" font-size="10.5" fill="#94a3b8">Ekman 8 Emosi Diskrit &amp; Model Sirkumpleks Russell</text>
+    <text x="28" y="73" font-size="11.5" font-weight="600" fill="#f8fafc">Tujuan &amp; Kriteria Keberhasilan</text>
+    <text x="28" y="90" font-size="10.5" fill="#94a3b8">8 Kelas Emosi + Kuadran Russell (Melampaui 65%–70%)</text>
 
     <rect x="16" y="106" width="298" height="44" rx="6" fill="#0f172a" stroke="#1e3a5f" stroke-width="1.2"/>
-    <text x="28" y="125" font-size="11.5" font-weight="600" fill="#f8fafc">Audit Dataset RAVDESS &amp; Fisiologi</text>
-    <text x="28" y="142" font-size="10.5" fill="#94a3b8">1.440 Audio Studio (24 Aktor) &amp; Validasi 247 Raters</text>
+    <text x="28" y="125" font-size="11.5" font-weight="600" fill="#f8fafc">Audit Dataset RAVDESS (Kaggle)</text>
+    <text x="28" y="142" font-size="10.5" fill="#94a3b8">1.440 WAV Unik (24 Aktor: 12 Pria, 12 Wanita) 48 kHz</text>
 
     <rect x="16" y="158" width="298" height="44" rx="6" fill="#0f172a" stroke="#1e3a5f" stroke-width="1.2"/>
-    <text x="28" y="177" font-size="11.5" font-weight="600" fill="#f8fafc">Analisis Ketimpangan &amp; Karakteristik</text>
-    <text x="28" y="194" font-size="10.5" fill="#94a3b8">Minoritas Neutral (96 vs 192) &amp; Invarian Leksikal</text>
+    <text x="28" y="177" font-size="11.5" font-weight="600" fill="#f8fafc">Deteksi Ketimpangan Kelas</text>
+    <text x="28" y="194" font-size="10.5" fill="#94a3b8">Neutral Minoritas (96 File vs 192 pada 7 Kelas Lain)</text>
 
     <rect x="16" y="214" width="298" height="44" rx="6" fill="#082f49" stroke="#0284c7" stroke-width="1"/>
-    <text x="165" y="233" text-anchor="middle" font-size="11" font-weight="600" fill="#7dd3fc">Output: 1.440 Metadata Katalog Terstruktur</text>
-    <text x="165" y="249" text-anchor="middle" font-size="10" fill="#38bdf8">&amp; Baseline Psikometri Tervalidasi</text>
+    <text x="165" y="233" text-anchor="middle" font-size="11" font-weight="600" fill="#7dd3fc">Output: Katalog Audit 1.440 x 28</text>
+    <text x="165" y="249" text-anchor="middle" font-size="10" fill="#38bdf8">ravdess_data_understanding_catalog.csv</text>
   </g>
 
   <!-- Arrow 1 -> 2 -->
   <line x1="360" y1="225" x2="395" y2="225" stroke="#38bdf8" stroke-width="3" stroke-dasharray="5,3"/>
   <polygon points="403,225 391,218 391,232" fill="#38bdf8"/>
 
-  <!-- STAGE 2: DATA PREPARATION & BALANCING -->
+  <!-- STAGE 2: SIGNAL CLEANING & BALANCING -->
   <g transform="translate(405, 88)" filter="url(#shadow)">
     <rect width="330" height="274" rx="12" fill="url(#card-bg)" stroke="#06b6d4" stroke-width="2"/>
     <rect width="330" height="42" rx="12" fill="#0891b2" fill-opacity="0.3"/>
     <circle cx="28" cy="21" r="13" fill="#0891b2"/>
     <text x="28" y="26" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">2</text>
-    <text x="52" y="26" font-size="13.5" font-weight="bold" fill="#22d3ee">DATA PREPARATION &amp; BALANCING</text>
+    <text x="52" y="26" font-size="13.5" font-weight="bold" fill="#22d3ee">CLEANING, SPLIT &amp; BALANCING</text>
 
-    <!-- Sub-boxes -->
     <rect x="16" y="54" width="298" height="44" rx="6" fill="#0f172a" stroke="#164e63" stroke-width="1.2"/>
-    <text x="28" y="73" font-size="11.5" font-weight="600" fill="#f8fafc">Standardisasi &amp; Pembersihan Sinyal</text>
-    <text x="28" y="90" font-size="10.5" fill="#94a3b8">Mono 16 kHz, Trim 25dB, Pre-Emphasis 0.97, Fix 3.0s</text>
+    <text x="28" y="73" font-size="11.5" font-weight="600" fill="#f8fafc">Pembersihan Sinyal (audio_features.py)</text>
+    <text x="28" y="90" font-size="10.5" fill="#94a3b8">Mono 16 kHz, Trim 25 dB, Pre-Emphasis 0,97, Fix 3,0s</text>
 
     <rect x="16" y="106" width="298" height="44" rx="6" fill="#0f172a" stroke="#164e63" stroke-width="1.2"/>
-    <text x="28" y="125" font-size="11.5" font-weight="600" fill="#f8fafc">Partisi Bebas Kebocoran (0% Leakage)</text>
-    <text x="28" y="142" font-size="10.5" fill="#94a3b8">Speaker-Independent Split: Train(18), Val(2), Test(4)</text>
+    <text x="28" y="125" font-size="11.5" font-weight="600" fill="#f8fafc">Split 80:20 Bebas Kebocoran</text>
+    <text x="28" y="142" font-size="10.5" fill="#94a3b8">1.152 Train : 288 Test Terstratifikasi + 5-Fold CV</text>
 
     <rect x="16" y="158" width="298" height="44" rx="6" fill="#0f172a" stroke="#164e63" stroke-width="1.2"/>
-    <text x="28" y="177" font-size="11.5" font-weight="600" fill="#f8fafc">Hybrid Balancing &amp; Efisiensi File</text>
-    <text x="28" y="194" font-size="10.5" fill="#94a3b8">4x Aug Neutral + 2x Others (288/kelas) + Utterance-CMVN</text>
+    <text x="28" y="177" font-size="11.5" font-weight="600" fill="#f8fafc">Penyeimbang Data Tanpa SMOTE</text>
+    <text x="28" y="194" font-size="10.5" fill="#94a3b8">+77 AWGN (SNR 18 dB) Neutral -&gt; 1.229 Train (1:1)</text>
 
     <rect x="16" y="214" width="298" height="44" rx="6" fill="#083344" stroke="#06b6d4" stroke-width="1"/>
-    <text x="165" y="233" text-anchor="middle" font-size="11" font-weight="600" fill="#67e8f9">Output: Dual-Artifact Terpadu Bebas Redundansi</text>
-    <text x="165" y="249" text-anchor="middle" font-size="10" fill="#22d3ee">Array NPZ Terkompresi &amp; CSV 528 Fitur Siap Pakai</text>
+    <text x="165" y="233" text-anchor="middle" font-size="11" font-weight="600" fill="#67e8f9">Output: Train Seimbang 1.229 Sampel</text>
+    <text x="165" y="249" text-anchor="middle" font-size="10" fill="#22d3ee">&amp; 288 Data Uji Tetap 100% Audio Asli</text>
   </g>
 
   <!-- Arrow 2 -> 3 -->
   <line x1="735" y1="225" x2="770" y2="225" stroke="#06b6d4" stroke-width="3" stroke-dasharray="5,3"/>
   <polygon points="778,225 766,218 766,232" fill="#06b6d4"/>
 
-  <!-- STAGE 3: ACOUSTIC FEATURE EXTRACTION -->
+  <!-- STAGE 3: ACOUSTIC FEATURE EXTRACTION (850 FIKS) -->
   <g transform="translate(780, 88)" filter="url(#shadow)">
     <rect width="330" height="274" rx="12" fill="url(#card-bg)" stroke="#10b981" stroke-width="2"/>
     <rect width="330" height="42" rx="12" fill="#059669" fill-opacity="0.3"/>
     <circle cx="28" cy="21" r="13" fill="#059669"/>
     <text x="28" y="26" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">3</text>
-    <text x="52" y="26" font-size="13.5" font-weight="bold" fill="#34d399">ACOUSTIC FEATURE EXTRACTION</text>
+    <text x="52" y="26" font-size="13.5" font-weight="bold" fill="#34d399">EKSTRAKSI 850 FITUR FIKS</text>
 
-    <!-- Sub-boxes -->
     <rect x="16" y="54" width="298" height="44" rx="6" fill="#0f172a" stroke="#064e3b" stroke-width="1.2"/>
-    <text x="28" y="73" font-size="11.5" font-weight="600" fill="#f8fafc">Log Mel &amp; MFCC + Delta + Delta-Delta</text>
-    <text x="28" y="90" font-size="10.5" fill="#94a3b8">128 Mel Bins + 120 MFCC Dinamis (Timbre &amp; Formant)</text>
+    <text x="28" y="73" font-size="11.5" font-weight="600" fill="#f8fafc">Spektral Dasar &amp; Fast Affective</text>
+    <text x="28" y="90" font-size="10.5" fill="#94a3b8">448 Dasar (Log-Mel, MFCC, Chroma) + 69 Fast Affective</text>
 
     <rect x="16" y="106" width="298" height="44" rx="6" fill="#0f172a" stroke="#064e3b" stroke-width="1.2"/>
-    <text x="28" y="125" font-size="11.5" font-weight="600" fill="#f8fafc">Chroma &amp; Fitur Fisiologis Spektral</text>
-    <text x="28" y="142" font-size="10.5" fill="#94a3b8">12 Pitch Classes + RMSE, ZCR, Centroid, Rolloff</text>
+    <text x="28" y="125" font-size="11.5" font-weight="600" fill="#f8fafc">Prosodi F0, 3-Segmen, &amp; CMVN</text>
+    <text x="28" y="142" font-size="10.5" fill="#94a3b8">71 Pitch/Prosodi + 97 Temporal + 165 CMVN Invarian</text>
 
     <rect x="16" y="158" width="298" height="44" rx="6" fill="#0f172a" stroke="#064e3b" stroke-width="1.2"/>
-    <text x="28" y="177" font-size="11.5" font-weight="600" fill="#f8fafc">Sinkronisasi Tensor &amp; Normalisasi Z-Score</text>
-    <text x="28" y="194" font-size="10.5" fill="#94a3b8">T=94 Frame Sinkron, Zero-Jitter, Z-Score Tanpa Kebocoran</text>
+    <text x="28" y="177" font-size="11.5" font-weight="600" fill="#f8fafc">Seleksi &amp; RobustScaler [-4, +4]</text>
+    <text x="28" y="194" font-size="10.5" fill="#94a3b8">931 -&gt; 850 Fitur Bersih, Skala Murni Data Latih</text>
 
     <rect x="16" y="214" width="298" height="44" rx="6" fill="#064e3b" stroke="#10b981" stroke-width="1"/>
-    <text x="165" y="233" text-anchor="middle" font-size="11" font-weight="600" fill="#a7f3d0">Output: Tensor 264 Kanal x 94 Frame</text>
-    <text x="165" y="249" text-anchor="middle" font-size="10" fill="#34d399">&amp; 528 Fitur Statistik Agregat (Mean &amp; Std)</text>
+    <text x="165" y="233" text-anchor="middle" font-size="11" font-weight="600" fill="#a7f3d0">Output: Matriks Bersih (1.229 x 850)</text>
+    <text x="165" y="249" text-anchor="middle" font-size="10" fill="#34d399">ravdess_prepared_features_and_scaler.npz</text>
   </g>
 
   <!-- Connector Arrow from Stage 3 (Row 1 Right) to Stage 4 (Row 2 Left) -->
@@ -116,89 +113,86 @@
 
   <!-- ==================== ROW 2: TAHAP 4, 5, 6 ==================== -->
 
-  <!-- STAGE 4: DEEP LEARNING MODELING & TUNING -->
+  <!-- STAGE 4: MODELING & OPTUNA TUNING -->
   <g transform="translate(30, 420)" filter="url(#shadow)">
     <rect width="330" height="274" rx="12" fill="url(#card-bg)" stroke="#818cf8" stroke-width="2"/>
     <rect width="330" height="42" rx="12" fill="#4f46e5" fill-opacity="0.3"/>
     <circle cx="28" cy="21" r="13" fill="#4f46e5"/>
     <text x="28" y="26" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">4</text>
-    <text x="52" y="26" font-size="13.5" font-weight="bold" fill="#a5b4fc">DEEP LEARNING MODELING</text>
+    <text x="52" y="26" font-size="13.5" font-weight="bold" fill="#a5b4fc">MODELING &amp; OPTIMASI OPTUNA</text>
 
-    <!-- Sub-boxes -->
     <rect x="16" y="54" width="298" height="44" rx="6" fill="#0f172a" stroke="#312e81" stroke-width="1.2"/>
-    <text x="28" y="73" font-size="11.5" font-weight="600" fill="#f8fafc">2D-CNN Spasial-Spektral Backbone</text>
-    <text x="28" y="90" font-size="10.5" fill="#94a3b8">4 Blok Conv2D Bertingkat (32-256 Filter) + BatchNorm</text>
+    <text x="28" y="73" font-size="11.5" font-weight="600" fill="#f8fafc">1 Model Final Tunggal (SVC RBF)</text>
+    <text x="28" y="90" font-size="10.5" fill="#94a3b8">Support Vector Classifier + class_weight='balanced'</text>
 
     <rect x="16" y="106" width="298" height="44" rx="6" fill="#0f172a" stroke="#312e81" stroke-width="1.2"/>
-    <text x="28" y="125" font-size="11.5" font-weight="600" fill="#f8fafc">Bi-LSTM &amp; Multi-Head Self-Attention</text>
-    <text x="28" y="142" font-size="10.5" fill="#94a3b8">Konteks Maju-Mundur &amp; Penyorotan Puncak Emosional</text>
+    <text x="28" y="125" font-size="11.5" font-weight="600" fill="#f8fafc">Optimasi Bayesian (Optuna TPE)</text>
+    <text x="28" y="142" font-size="10.5" fill="#94a3b8">15 Trials di 5-Fold Train CV (Terbaik Trial #14: 79,08%)</text>
 
     <rect x="16" y="158" width="298" height="44" rx="6" fill="#0f172a" stroke="#312e81" stroke-width="1.2"/>
-    <text x="28" y="177" font-size="11.5" font-weight="600" fill="#f8fafc">Optimasi Bayesian (Optuna TPE)</text>
-    <text x="28" y="194" font-size="10.5" fill="#94a3b8">Tuning Otomatis LR, Dropout, Hidden Dim, Attention</text>
+    <text x="28" y="177" font-size="11.5" font-weight="600" fill="#f8fafc">Hiperparameter Optimal &amp; Latih</text>
+    <text x="28" y="194" font-size="10.5" fill="#94a3b8">C = 15,2811 | gamma = 0,007791 (Latih 2,00 detik)</text>
 
     <rect x="16" y="214" width="298" height="44" rx="6" fill="#1e1b4b" stroke="#818cf8" stroke-width="1"/>
-    <text x="165" y="233" text-anchor="middle" font-size="11" font-weight="600" fill="#c7d2fe">Output: Model Tunggal Attention-CRNN</text>
-    <text x="165" y="249" text-anchor="middle" font-size="10" fill="#818cf8">&amp; Checkpoint Bobot Optimal</text>
+    <text x="165" y="233" text-anchor="middle" font-size="11" font-weight="600" fill="#c7d2fe">Output: master_svm_model.joblib</text>
+    <text x="165" y="249" text-anchor="middle" font-size="10" fill="#818cf8">&amp; Sinkron Otomatis ke 6-deploy/models/</text>
   </g>
 
   <!-- Arrow 4 -> 5 -->
   <line x1="360" y1="557" x2="395" y2="557" stroke="#818cf8" stroke-width="3" stroke-dasharray="5,3"/>
   <polygon points="403,557 391,550 391,564" fill="#818cf8"/>
 
-  <!-- STAGE 5: EVALUATION & VALIDATION -->
+  <!-- STAGE 5: EVALUATION & AUDIT KEADILAN -->
   <g transform="translate(405, 420)" filter="url(#shadow)">
     <rect width="330" height="274" rx="12" fill="url(#card-bg)" stroke="#f59e0b" stroke-width="2"/>
     <rect width="330" height="42" rx="12" fill="#d97706" fill-opacity="0.3"/>
     <circle cx="28" cy="21" r="13" fill="#d97706"/>
     <text x="28" y="26" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">5</text>
-    <text x="52" y="26" font-size="13.5" font-weight="bold" fill="#fcd34d">EVALUATION &amp; VALIDATION</text>
+    <text x="52" y="26" font-size="13.5" font-weight="bold" fill="#fcd34d">EVALUATION &amp; AUDIT KEADILAN</text>
 
-    <!-- Sub-boxes -->
     <rect x="16" y="54" width="298" height="44" rx="6" fill="#0f172a" stroke="#78350f" stroke-width="1.2"/>
-    <text x="28" y="73" font-size="11.5" font-weight="600" fill="#f8fafc">Validasi Silang Bebas Kebocoran</text>
-    <text x="28" y="90" font-size="10.5" fill="#94a3b8">5-Fold GroupKFold by Actor ID &amp; Uji Test Set Terpisah</text>
+    <text x="28" y="73" font-size="11.5" font-weight="600" fill="#f8fafc">Testing Set Murni (N = 288)</text>
+    <text x="28" y="90" font-size="10.5" fill="#94a3b8">Akurasi 80,21% | Macro F1 79,66% | ROC-AUC 97,41%</text>
 
     <rect x="16" y="106" width="298" height="44" rx="6" fill="#0f172a" stroke="#78350f" stroke-width="1.2"/>
-    <text x="28" y="125" font-size="11.5" font-weight="600" fill="#f8fafc">Metrik Sains Data &amp; Psikometri</text>
-    <text x="28" y="142" font-size="10.5" fill="#94a3b8">Akurasi (WAR) >= 85%, UAR >= 84%, F1 Macro, Cohen's Kappa</text>
+    <text x="28" y="125" font-size="11.5" font-weight="600" fill="#f8fafc">5-Fold Stratified CV (N = 1.440)</text>
+    <text x="28" y="142" font-size="10.5" fill="#94a3b8">Akurasi 82,43% | Top-2 94,17% | Kuadran 86,39%</text>
 
     <rect x="16" y="158" width="298" height="44" rx="6" fill="#0f172a" stroke="#78350f" stroke-width="1.2"/>
-    <text x="28" y="177" font-size="11.5" font-weight="600" fill="#f8fafc">Audit Keadilan &amp; Pasangan Kebingungan</text>
-    <text x="28" y="194" font-size="10.5" fill="#94a3b8">Paritas Gender (Pria vs Wanita) &amp; Confusion Matrix 8x8</text>
+    <text x="28" y="177" font-size="11.5" font-weight="600" fill="#f8fafc">Audit Gender, Intensitas, &amp; Neutral</text>
+    <text x="28" y="194" font-size="10.5" fill="#94a3b8">P 83,94% / L 76,82% | Strong 83,72% | Neutral 78,95%</text>
 
     <rect x="16" y="214" width="298" height="44" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1"/>
-    <text x="165" y="233" text-anchor="middle" font-size="11" font-weight="600" fill="#fde68a">Output: Laporan Komparasi Kinerja</text>
-    <text x="165" y="249" text-anchor="middle" font-size="10" fill="#f59e0b">&amp; Matriks Diagnostik Ilmiah Terverifikasi</text>
+    <text x="165" y="233" text-anchor="middle" font-size="11" font-weight="600" fill="#fde68a">Output: Laporan Metrik &amp; Sub-Grup</text>
+    <text x="165" y="249" text-anchor="middle" font-size="10" fill="#f59e0b">global_ser_evaluation_summary.csv</text>
   </g>
 
   <!-- Arrow 5 -> 6 -->
   <line x1="735" y1="557" x2="770" y2="557" stroke="#f59e0b" stroke-width="3" stroke-dasharray="5,3"/>
   <polygon points="778,557 766,550 766,564" fill="#f59e0b"/>
 
-  <!-- STAGE 6: DEPLOYMENT & 2-MODE SERVING -->
+  <!-- STAGE 6: DEPLOYMENT FASTAPI + DOCKER -->
   <g transform="translate(780, 420)" filter="url(#shadow)">
     <rect width="330" height="274" rx="12" fill="url(#card-bg)" stroke="#ec4899" stroke-width="2"/>
     <rect width="330" height="42" rx="12" fill="#db2777" fill-opacity="0.3"/>
     <circle cx="28" cy="21" r="13" fill="#db2777"/>
     <text x="28" y="26" text-anchor="middle" font-size="13" font-weight="bold" fill="#ffffff">6</text>
-    <text x="52" y="26" font-size="13.5" font-weight="bold" fill="#f472b6">DEPLOYMENT &amp; 2-MODE SERVING</text>
+    <text x="52" y="26" font-size="13.5" font-weight="bold" fill="#f472b6">DEPLOYMENT FASTAPI + DOCKER</text>
 
-    <!-- Sub-boxes -->
     <rect x="16" y="54" width="298" height="44" rx="6" fill="#0f172a" stroke="#831843" stroke-width="1.2"/>
-    <text x="28" y="73" font-size="11.5" font-weight="600" fill="#f8fafc">Mode 1: Pengujian Test Set Dataset</text>
-    <text x="28" y="90" font-size="10.5" fill="#94a3b8">240 File Aktor Baru (Actor 21-24) untuk Benchmark Ilmiah</text>
+    <text x="28" y="73" font-size="11.5" font-weight="600" fill="#f8fafc">Web UI, Live Mic, &amp; Upload Media</text>
+    <text x="28" y="90" font-size="10.5" fill="#94a3b8">Audio/Video .mp4 (FFmpeg) + 32 Sampel Demo (uji_deploy/)</text>
 
     <rect x="16" y="106" width="298" height="44" rx="6" fill="#0f172a" stroke="#831843" stroke-width="1.2"/>
-    <text x="28" y="125" font-size="11.5" font-weight="600" fill="#f8fafc">Mode 2: Audio Klip Film &amp; Live Mic</text>
-    <text x="28" y="142" font-size="10.5" fill="#94a3b8">Dialog Adegan Film Dramatis + Kalibrasi Utterance-CMVN</text>
+    <text x="28" y="125" font-size="11.5" font-weight="600" fill="#f8fafc">Ekstraktor Tunggal audio_features.py</text>
+    <text x="28" y="142" font-size="10.5" fill="#94a3b8">850 Fitur Identik + Model master_svm_model.joblib</text>
 
     <rect x="16" y="158" width="298" height="44" rx="6" fill="#0f172a" stroke="#831843" stroke-width="1.2"/>
-    <text x="28" y="177" font-size="11.5" font-weight="600" fill="#f8fafc">Dashboard Web &amp; REST API FP16</text>
-    <text x="28" y="194" font-size="10.5" fill="#94a3b8">Peta 2D Russell (Arousal-Valence) &amp; Latensi &lt; 30 ms</text>
+    <text x="28" y="177" font-size="11.5" font-weight="600" fill="#f8fafc">REST API &amp; Docker Port 8054</text>
+    <text x="28" y="194" font-size="10.5" fill="#94a3b8">POST /api/v1/predict • Inferensi 0,823 ms (Total ~59 ms)</text>
 
     <rect x="16" y="214" width="298" height="44" rx="6" fill="#500724" stroke="#ec4899" stroke-width="1"/>
-    <text x="165" y="233" text-anchor="middle" font-size="11" font-weight="600" fill="#fbcfe8">Output: Aplikasi Komputasi Afektif Interaktif</text>
-    <text x="165" y="249" text-anchor="middle" font-size="10" fill="#f472b6">&amp; Endpoint REST API Siap Produksi</text>
+    <text x="165" y="233" text-anchor="middle" font-size="11" font-weight="600" fill="#fbcfe8">Output: Aplikasi Web &amp; API Produksi</text>
+    <text x="165" y="249" text-anchor="middle" font-size="10" fill="#f472b6">Verifikasi Test Set di Deployment = 80,21%</text>
   </g>
 </svg>

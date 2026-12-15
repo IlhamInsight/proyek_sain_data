@@ -19,7 +19,7 @@ Repositori ini memuat kumpulan proyek dan penelitian **Proyek Sains Data (*Data 
 
 ## Daftar Proyek dalam Repositori
 
-Repositori ini berisi **5 proyek utama** yang mencakup domain data tabular deret waktu, geospasial satelit, audio wicara, hingga citra & IoT:
+Repositori ini berisi **5 proyek utama** yang mencakup domain data tabular deret waktu, geospasial satelit, rekaman suara, hingga citra & IoT:
 
 1. **Tugas 1 — Pemantauan & Prediksi Kualitas Udara Desa Mendenrejo (`src/1-kualitas_udara`)**
    * **Apa yang dikerjakan:** Mengolah data konsentrasi karbon monoksida ($CO$) deret waktu dari satelit **Sentinel-5P** untuk memantau dan memprediksi kondisi udara esok hari di wilayah Desa Mendenrejo.
@@ -34,12 +34,12 @@ Repositori ini berisi **5 proyek utama** yang mencakup domain data tabular deret
    * **Apa yang dibuat:** Model **`LightGBM`** terkalibrasi (`Test OA = 97,01%`) serta **Dashboard Web GIS interaktif Streamlit + Peta Leaflet** dalam **Docker** pada **Port `8061`** untuk analisis *scene* GeoTIFF maupun unggahan citra.
 
 4. **Tugas 4 (Project Akhir) — Pengenalan Emosi Suara Manusia / Speech Emotion Recognition (`src/4-pengolahan_suara` | Repo Deploy: [`klasifikasi-suara`](https://github.com/IlhamInsight/klasifikasi-suara))**
-   * **Apa yang dikerjakan:** Mengenali **8 emosi dasar manusia** (*Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, Surprised*) dari rekaman suara/audio wicara berbasis dataset **RAVDESS** (`1.440` file `.wav`, `24` aktor) lengkap dengan pemetaan psikometri *Arousal–Valence*.
-   * **Apa yang dibuat:** Pipeline pra-pemrosesan audio & penyeimbangan data (*Hybrid Class Balancing*), model produksi **Master Hybrid Soft-Voting Ensemble (RBF-SVM + Deep MLP)** dengan `845` fitur akustik invarian mikrofon (CMVN), benchmark **Attention-based CRNN**, serta **Web Dashboard interaktif + REST API FastAPI** terkemas **Docker** pada **Port `8054`**.
+   * **Apa yang dikerjakan:** Mengenali **8 emosi dasar manusia** (*Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, Surprised*) dari rekaman suara berbasis dataset **RAVDESS** (`1.440` file `.wav`, `24` aktor) lengkap dengan pemetaan psikometri *Arousal–Valence*.
+   * **Apa yang dibuat:** Pipeline terpadu satu model dari hulu ke hilir menggunakan modul bersama [`audio_features.py`](src/4-pengolahan_suara/6-deploy/audio_features.py) (**`850` fitur akustik invarian CMVN** + `RobustScaler`), penyeimbangan data latih (`+77` AWGN `Neutral` → `1.229` latih), optimasi **Optuna TPE (`15` trials)** langsung pada model tunggal **`SVC` Kernel RBF** (`Test = 80,21%`, `5-Fold CV = 82,43%`), serta **Web Dashboard + REST API FastAPI** dalam **Docker** pada **Port `8054`**.
 
 5. **Tugas 5 — Rapiin: Klasifikasi Kerapian Sandal & Sepatu Berbasis Citra & IoT (`src/5-klasifikasi_citra` | Repo Deploy: [`klasifikasi-penataan-alas-kaki`](https://github.com/IlhamInsight/klasifikasi-penataan-alas-kaki))**
    * **Apa yang dikerjakan:** Mendeteksi kondisi penataan rak sandal/sepatu secara otomatis ke dalam 2 kelas (**`Rapi`** vs **`Tidak Rapi / Berantakan`**) dari foto atau tangkapan kamera langsung.
-   * **Apa yang dibuat:** Model **`PCA + Shrinkage LDA`** (`Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`) dengan `3.791` fitur hibrida (*79 fitur klasik + 3.712 fitur MobileNetV2* + *Mirror TTA*), serta aplikasi web responsif Desktop & Mobile **Rapiin** (`ui_rapiin.py`) terintegrasi **ESP32-CAM IoT**, **Kamera Laptop / Kamera HP** (dukungan `--https`), dan **REST API FastAPI + Docker** pada **Port `8068`**.
+   * **Apa yang dibuat:** Model tunggal **`Linear Discriminant Analysis (Shrinkage LDA)`** (*dengan proyeksi fitur `PCA`*, `Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`) dengan `3.791` fitur hibrida (*79 fitur klasik + 3.712 fitur beku MobileNetV3-Small & EfficientNet-B0* + *Mirror TTA*), serta aplikasi web responsif Desktop & Mobile **Rapiin** (`ui_rapiin.py`) terintegrasi **ESP32-CAM IoT**, **Kamera Laptop / Kamera HP** (dukungan `--https`), dan **REST API FastAPI + Docker** pada **Port `8068`**.
 
 ---
 
@@ -49,34 +49,30 @@ Repositori ini berisi **5 proyek utama** yang mencakup domain data tabular deret
 
 Dataset menggunakan **RAVDESS (*Ryerson Audio-Visual Database of Emotional Speech and Song*)** porsi *Audio-Only Speech* (`1.440 file .wav`, `24 aktor` — 12 Pria & 12 Wanita).
 
-| Kode | Nama Kelas (Inggris) | Terjemahan (Indonesia) | Sampel Asli | Sampel Train Asli | Sampel Train Pasca-Balancing | Karakteristik Psikologis (*Arousal & Valence*) |
+| Kode | Nama Kelas (Inggris) | Terjemahan (Indonesia) | Sampel Asli | Train Asli (80%) | Train Pasca-Balancing | Karakteristik Psikologis (*Arousal & Valence*) |
 | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
-| **`01`** | **`Neutral`** | Netral / Biasa | `96` *(Minoritas)* | `72` | **`288`** *(Augmentasi $4\times$)* | *Low–Medium Arousal*, *Neutral Valence* |
-| **`02`** | **`Calm`** | Tenang / Rileks | `192` | `144` | **`288`** *(Augmentasi $2\times$)* | *Low Arousal*, *Positive Valence* |
-| **`03`** | **`Happy`** | Bahagia / Senang | `192` | `144` | **`288`** *(Augmentasi $2\times$)* | *High Arousal*, *Positive Valence* |
-| **`04`** | **`Sad`** | Sedih / Muram | `192` | `144` | **`288`** *(Augmentasi $2\times$)* | *Low Arousal*, *Negative Valence* |
-| **`05`** | **`Angry`** | Marah / Tegang | `192` | `144` | **`288`** *(Augmentasi $2\times$)* | *Very High Arousal*, *Negative Valence* |
-| **`06`** | **`Fearful`** | Takut / Cemas | `192` | `144` | **`288`** *(Augmentasi $2\times$)* | *High Arousal*, *Negative Valence* |
-| **`07`** | **`Disgust`** | Jijik / Tidak Suka | `192` | `144` | **`288`** *(Augmentasi $2\times$)* | *Medium Arousal*, *Negative Valence* |
-| **`08`** | **`Surprised`** | Terkejut / Kaget | `192` | `144` | **`288`** *(Augmentasi $2\times$)* | *High Arousal*, *Positive–Neutral Valence* |
+| **`01`** | **`Neutral`** | Netral / Biasa | `96` *(Minoritas)* | `77` | **`154`** *(+77 AWGN `18 dB`)* | *Low–Medium Arousal*, *Neutral Valence* |
+| **`02`** | **`Calm`** | Tenang / Rileks | `192` | `154` | **`154`** | *Low Arousal*, *Positive Valence* |
+| **`03`** | **`Happy`** | Bahagia / Senang | `192` | `154` | **`154`** | *High Arousal*, *Positive Valence* |
+| **`04`** | **`Sad`** | Sedih / Muram | `192` | `154` | **`154`** | *Low Arousal*, *Negative Valence* |
+| **`05`** | **`Angry`** | Marah / Tegang | `192` | `153` | **`153`** | *Very High Arousal*, *Negative Valence* |
+| **`06`** | **`Fearful`** | Takut / Cemas | `192` | `153` | **`153`** | *High Arousal*, *Negative Valence* |
+| **`07`** | **`Disgust`** | Jijik / Tidak Suka | `192` | `154` | **`154`** | *Medium Arousal*, *Negative Valence* |
+| **`08`** | **`Surprised`** | Terkejut / Kaget | `192` | `153` | **`153`** | *High Arousal*, *Positive–Neutral Valence* |
 
-### 2. Metodologi, Arsitektur Model, & Hasil Evaluasi Riil
+### 2. Metodologi Satu Model Terpadu & Hasil Evaluasi Riil
 
-* **Pra-pemrosesan Sinyal & Ekstraksi Fitur Multi-Domain (528, 766, dan 845 Fitur):**
-  * Konversi *Mono*, *Resampling* ke `16.000 Hz`, *Silence Trimming (`25 dB`)*, *Pre-Emphasis Filter ($\alpha = 0,97$)*, dan penyeragaman durasi `3,0 detik` (`48.000 sampel`).
-  * **528 Fitur Tabular:** $264\text{ Mean } \mu + 264\text{ Std } \sigma$ dari 264 kanal sekuensial (Log-Mel 128, MFCC 120 kanal, Chroma 12, Prosodi 4) disimpan di `ravdess_extracted_features_528.csv`.
-  * **766 Fitur Master Multidimensi:** Pengayaan fitur ($528 + 35\text{ Fast Affective} + 35\text{ Log-Energy} + 71\text{ Prosody/Pitch } f_0 + 97\text{ Dinamika 3-Segmen}$) disimpan di `ravdess_prepared_features_and_scaler.npz` untuk menangani kalimat identik RAVDESS.
-  * **845 Fitur Produksi Runtime:** Ekstraksi terkalibrasi CMVN (*Utterance-Level Cepstral Mean & Variance Normalization*) untuk deployment FastAPI bebas bias mikrofon.
-* **Pendekatan Dua Pilar Pemodelan Afektif:**
-  * **Pilar 1 (Produksi Microservice): Master Hybrid Soft-Voting Ensemble (RBF-SVM + Deep MLP):** Menggabungkan ketangguhan margin RBF-SVM ($C=4.0$) dengan fleksibilitas korelasi non-linier Deep MLP (256/128 neuron) melalui *Soft-Voting* probabilitas terkalibrasi.
-  * **Pilar 2 (Benchmark Sekuensial): Attention-based CRNN (2D-CNN + 2-Layer Bi-LSTM + Multi-Head Self-Attention):** Memetakan tensor waktu-frekuensi ($264 \times 94$) untuk mendeteksi suku kata dengan intensitas afektif puncak melalui matriks *Scaled Dot-Product Attention*.
+* **Pra-pemrosesan & Ekstraksi Fitur Terpadu ([`audio_features.py`](src/4-pengolahan_suara/6-deploy/audio_features.py)):**
+  * Konversi *Mono*, *Resampling* ke `16.000 Hz`, *Silence Trimming (`25 dB`)*, *Pre-Emphasis Filter ($\alpha = 0,97$)*, normalisasi amplitudo `[-1, 1]`, dan penyeragaman durasi `3,0 detik` (`48.000 sampel`).
+  * **528 Fitur Dasar Tabular:** Disimpan di `ravdess_extracted_features_528.csv` (`Log-Mel 128`, `MFCC+Delta+Delta2 120`, `Chroma 12`, `Prosodi 4`).
+  * **931 → 850 Fitur Master Invarian CMVN:** Pengayaan `528` fitur dengan `35 Fast Affective + 35 Log-Energy + 71 Pitch/Prosodi + 97 Dinamika 3-Segmen + 165 CMVN`, diseleksi otomatis membuang `80` kanal rata-rata delta + variansi nol menjadi **`850` fitur bersih**, lalu diskalakan dengan **`RobustScaler`** (`[-4, 4]`) murni dari himpunan latih.
+* **Satu Model Final dari Training hingga Deployment (`master_svm_model.joblib`):**
+  * **`SVC` (*Support Vector Classifier*) Kernel RBF** hasil penyetelan **Optuna TPE (`15` trials)** di dalam `5-Fold CV` data latih (`C = 15,2811`, `gamma = 0,007791`, `class_weight = 'balanced'`), dilatih pada `1.229` sampel seimbang dan dijalankan **identik** pada Tahap 4, Tahap 5, serta server web FastAPI (`6-deploy/app.py`, **Port `8054`**).
 * **Hasil Evaluasi Riil Terverifikasi:**
-  * **Testing Set Murni (288 sampel uji unseen):** `WAR / Akurasi = 80,21%` (231 / 288 audio tepat) murni bebas data leakage.
-  * **Top-2 Diagnostic Accuracy:** `89,93%` (259 / 288 audio).
-  * **Top-3 Diagnostic Accuracy:** `94,79%` (273 / 288 audio).
-  * **5-Fold Stratified Cross-Validation (1.440 sampel):** `Akurasi Rata-rata = 81,11%` (1.168 / 1.440 audio).
-  * **Data Latih (1.152 sampel):** `Konvergensi = 100,00%`.
-  * **Deployment FastAPI (Port 8054):** Latensi end-to-end `< 85 ms` per audio wicara.
+  * **Testing Set Murni (`N = 288`):** **`Accuracy (Top-1) = 80,21%`** (`231 / 288`), **Macro UAR = `80,11%`**, **Macro F1 = `79,66%`**, **Macro ROC-AUC = `97,41%`**.
+  * **Top-2 / Top-3 Diagnostic Accuracy:** **`93,06%`** / **`95,49%`** *(Kuadran Russell: **`86,11%`**)*.
+  * **5-Fold Stratified Cross-Validation (`N = 1.440`):** **`Akurasi Rata-rata = 82,43%`** (`1.187 / 1.440`), **Macro UAR = `82,23%`**, **Macro F1 = `81,89%`**.
+  * **Deployment FastAPI (Port `8054`):** Inferensi model rata-rata **`0,823 ms`**, total pipeline end-to-end **`~59 ms`** per rekaman audio.
 
 ---
 
@@ -97,7 +93,7 @@ proyek sain data/
 │   │   └── 6-deployment/                              # Layanan Streamlit + Leaflet, Dockerfile, & docker-compose.yml (Port 8061)
 │   ├── 4-pengolahan_suara/                            # Tugas 4: Speech Emotion Recognition (RAVDESS)
 │   │   ├── 1-business_understading/
-│   │   │   ├── 1-business.ipynb                       # Notebook pemahaman bisnis, matematis, & arsitektur CRNN/Hybrid
+│   │   │   ├── 1-business.ipynb                       # Notebook pemahaman bisnis, pemetaan tahapan & berkas, serta model final
 │   │   │   └── ser_pipeline_flowchart.svg             # Diagram alir vektor arsitektur CRISP-DM SER
 │   │   ├── 2-data_understanding/
 │   │   │   ├── 1-data_understanding.ipynb             # Notebook audit sinyal, distribusi kelas, & EDA akustik
@@ -105,24 +101,25 @@ proyek sain data/
 │   │   │   ├── dataset/                               # [Diabaikan di Git] 1.440 file .wav RAVDESS
 │   │   │   └── images/                                # Visualisasi waveform, spectrogram, MFCC, & boxplot
 │   │   ├── 3-data_preparation/
-│   │   │   ├── 1-data_preparation.ipynb               # Notebook trimming, augmentasi, ekstraksi 264 kanal, & Z-Score
-│   │   │   ├── data/                                  # Manifest data seimbang (2.304 train) & metadata partisi
-│   │   │   └── images/                                # Visualisasi tahapan pembersihan sinyal & class balancing
+│   │   │   ├── 1-data_preparation.ipynb               # Notebook pembersihan sinyal, split 80:20, augmentasi AWGN Neutral, & 850 fitur CMVN
+│   │   │   ├── data/                                  # Manifest data seimbang (1.229 train) & ravdess_prepared_features_and_scaler.npz
+│   │   │   └── images/                                # Visualisasi pembersihan sinyal, class balancing, & RobustScaler
 │   │   ├── 4-modelling/
-│   │   │   ├── 1-modeling.ipynb                       # Notebook pelatihan Hybrid SVM+MLP, Attention CRNN, & Optuna
-│   │   │   ├── models/                                # Riwayat training, hasil 5-Fold CV, & log trial Optuna
-│   │   │   └── images/                                # Kurva loss/UAR, optimasi Optuna, & peta bobot Self-Attention
+│   │   │   ├── 1-modeling.ipynb                       # Notebook optimasi Optuna TPE (15 trials) & pelatihan SVC RBF final
+│   │   │   ├── models/                                # master_svm_model.joblib, svm_5fold_cv_results.csv, & log Optuna
+│   │   │   └── images/                                # Grafik Optuna TPE & kurva generalisasi C
 │   │   ├── 5-evaluation/
-│   │   │   ├── 1-evaluation.ipynb                     # Notebook evaluasi metrik per-kelas, WAR/UAR, & keadilan gender
+│   │   │   ├── 1-evaluation.ipynb                     # Notebook evaluasi metrik per-kelas, WAR/UAR, Top-2/3, ROC-AUC, & keadilan gender
 │   │   │   ├── results/                               # Tabel CSV hasil evaluasi Test Set & 5-Fold CV
 │   │   │   └── images/                                # Confusion matrix 8x8, kurva ROC/PR, & analisis sub-kelompok
 │   │   └── 6-deploy/
-│   │       ├── 1-deployment.ipynb                     # Notebook eksportasi runtime, benchmark latensi, & pemetaan afektif
+│   │       ├── 1-deployment.ipynb                     # Notebook verifikasi model deployment tunggal & kontrak REST API
+│   │       ├── audio_features.py                      # Modul ekstraksi fitur terpadu (dipakai bersama Tahap 3 & Tahap 6)
 │   │       ├── app.py                                 # Layanan Mikro REST API & Web Dashboard FastAPI (Port 8054)
 │   │       ├── Dockerfile & docker-compose.yml        # Kontainerisasi layanan deployment Port 8054
 │   │       ├── uji_deploy/                            # 32 audio demo terpisah dalam 8 folder emosi diskrit
 │   │       ├── requirements.txt                       # Dependensi paket deployment
-│   │       └── models/                                # Bobot runtime (`master_hybrid_model.joblib`, FP16) & log uji
+│   │       └── models/                                # master_svm_model.joblib, scaler/npz, katalog CSV, & log uji 288 sampel
 │   └── 5-klasifikasi_citra/                           # Tugas 5: Klasifikasi Penataan Alas Kaki (Rapi & Tidak Rapi)
 │       ├── 1-business_understanding/
 │       │   └── 1-business.ipynb                       # Notebook tujuan bisnis, kriteria sukses, & arsitektur Rapiin

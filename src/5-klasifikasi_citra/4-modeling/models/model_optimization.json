@@ -1,5 +1,5 @@
 {
-  "selected_model": "PCA + LinearDiscriminantAnalysis (Shrinkage)",
+  "selected_model": "LinearDiscriminantAnalysis (Shrinkage LDA; proyeksi PCA)",
   "best_params": {
     "shrinkage": 0.5,
     "solver": "lsqr",

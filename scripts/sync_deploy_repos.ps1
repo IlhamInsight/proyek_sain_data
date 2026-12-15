@@ -110,6 +110,7 @@ $Targets = @(
         ExtraGitIgnore = "tmp/`ntemp/`n"
         Items  = @(
             @{ Rel = "app.py" },
+            @{ Rel = "audio_features.py" },
             @{ Rel = "Dockerfile" },
             @{ Rel = "docker-compose.yml" },
             @{ Rel = ".dockerignore" },

@@ -1,8 +1,8 @@
 # Speech Emotion Recognition (SER) — Production Deployment (Port `8054`)
 
 ## Apa yang Dikerjakan & Dibuat Proyek Ini?
-* **Mengerjakan apa:** Mengenali **8 emosi dasar manusia** (*Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, Surprised*) dari sinyal suara wicara (*Speech/Audio*, dataset RAVDESS) lengkap dengan pemetaan psikometri *Arousal–Valence* (*Russell Circumplex*).
-* **Apa yang dibuat:** Layanan microservice **FastAPI + Uvicorn** dalam kontainer **Docker & Docker Compose** pada **Port `8054`**, berisi dashboard web interaktif (unggah audio, contoh 8 emosi, rekam mikrofon) & REST API dengan model **Master Hybrid Ensemble (RBF-SVM + Deep MLP pada 845 fitur akustik invarian CMVN)**.
+* **Mengerjakan apa:** Mengenali **8 emosi dasar manusia** (*Neutral, Calm, Happy, Sad, Angry, Fearful, Disgust, Surprised*) dari sinyal suara (*Speech/Audio*, dataset RAVDESS) lengkap dengan pemetaan psikometri *Arousal–Valence* (*Russell Circumplex*).
+* **Apa yang dibuat:** Layanan microservice **FastAPI + Uvicorn** dalam kontainer **Docker & Docker Compose** pada **Port `8054`**, berisi dashboard web interaktif (unggah audio/video, contoh uji, rekam mikrofon) & REST API dengan model final tunggal **SVC Kernel RBF (850 fitur akustik invarian CMVN)**.
 
 ---
 
@@ -78,14 +78,15 @@ Gunakan opsi ini jika ingin mencoba langsung di laptop tanpa memasang Docker Des
 ```text
 6-deploy/
 ├── app.py                      # Server tunggal FastAPI, router REST API, & Web UI
+├── audio_features.py           # Modul ekstraksi fitur bersama (identik Tahap 3 & Tahap 6)
 ├── Dockerfile                  # Cetak biru Linux container, FFmpeg, & libsndfile
 ├── docker-compose.yml          # Konfigurasi container service & port mapping 8054:8054
 ├── requirements.txt            # Dependensi runtime Python produksi
 ├── .dockerignore               # Filter file sampah (cache, venv, log)
 ├── README.md                   # Panduan pengoperasian deployment ini
 ├── models/
-│   ├── master_hybrid_model.joblib            # Model produksi (Soft-Voting RBF-SVM + MLP)
-│   ├── ravdess_prepared_features_and_scaler.npz # Parameter RobustScaler & manifest
+│   ├── master_svm_model.joblib                # Model final tunggal (SVC Kernel RBF + RobustScaler)
+│   ├── ravdess_prepared_features_and_scaler.npz # Parameter penskalaan & manifest split
 │   └── ravdess_data_understanding_catalog.csv # Metadata label psikometri audio
 └── uji_deploy/                   # 32 berkas sampel audio MP3 (8 folder emosi) untuk contoh web
 ```
@@ -102,7 +103,7 @@ Mengecek status kesehatan server dan kesiapan model.
 {
   "status": "healthy",
   "service": "Speech Emotion Recognition API",
-  "model": "Master Hybrid Ensemble (845 Invariant Acoustic Features)",
+  "model": "SVC Kernel RBF (850 Invariant Acoustic Features)",
   "framework": "FastAPI + Uvicorn",
   "classes": ["Neutral", "Calm", "Happy", "Sad", "Angry", "Fearful", "Disgust", "Surprised"]
 }

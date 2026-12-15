@@ -20,7 +20,7 @@ Jalankan seluruh tahapan secara berurutan melalui notebook `.ipynb` mandiri pada
    * **`ColumnTransformer` Dua Cabang:** Menyetarakan blok 79 fitur klasik (`PowerTransformer` Yeo-Johnson + L2, bobot `0,35`) dan blok 3.712 fitur deep (`StandardScaler` + L2, bobot `0,65`), di-*fit* murni di dalam *train fold*.
    * **Optimasi Hiperparameter Lintas Kelompok:** Pencarian `shrinkage` LDA pada grid `[0.40, 0.50, 0.60, 0.75, 0.90]` menggunakan kombinasi **5-Fold `StratifiedGroupKFold`** dan **6-Fold `LeaveOneGroupOut` (LOGO)** dengan penalti atas *Train-Val Gap* `> 10%`, disertai **Mirror Test-Time Augmentation (TTA)** saat inferensi.
 4. **Hasil Terverifikasi:**
-   * Model terpilih: **Principal Component Analysis + Linear Discriminant Analysis with Shrinkage** (`Pipeline(PCA(random_state=42), LinearDiscriminantAnalysis(solver='lsqr', shrinkage=0.50, priors=[0.5, 0.5]))`).
+   * Model klasifikasi tunggal terpilih: **Linear Discriminant Analysis with Shrinkage (`Shrinkage LDA`)** dengan pra-pemrosesan proyeksi dimensi `PCA` (`Pipeline(PCA(random_state=42), LinearDiscriminantAnalysis(solver='lsqr', shrinkage=0.50, priors=[0.5, 0.5]))`).
    * **5-Fold Group CV Accuracy:** **`93,35%`** (**Macro-F1:** **`92,41%`**, **Train-Val Gap:** **`6,65%`**).
    * **6-Fold Leave-One-Group-Out (LOGO) Accuracy:** **`93,33%`** (`112/120` citra benar, **LOGO Macro-F1:** **`93,29%`**).
    * **Unseen Test Set (`Kelompok 2`, 30 citra):** **Accuracy:** **`83,33%`** (`25/30` benar) | **Macro-F1:** **`83,31%`** *(melampaui target $\ge 83\%$)* | **ROC-AUC:** **`0,9378`**.

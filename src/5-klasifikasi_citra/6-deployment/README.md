@@ -2,7 +2,7 @@
 
 ## Apa yang Dikerjakan & Dibuat Proyek Ini?
 * **Mengerjakan apa:** Mendeteksi kondisi penataan rak sandal/sepatu secara otomatis ke dalam 2 kelas (**`Rapi (Tidy)`** vs **`Tidak Rapi (Berantakan)`**) menggunakan foto rak alas kaki maupun tangkapan kamera langsung.
-* **Apa yang dibuat:** Model **`PCA + Shrinkage LDA`** (`Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`) berbasis `3.791` fitur hibrida (*79 fitur klasik invarian + 3.712 fitur MobileNetV2* + *EXIF & Mirror TTA*), serta Web App responsif Desktop & Mobile **Rapiin** (`ui_rapiin.py`) yang terhubung ke **ESP32-CAM IoT**, **Kamera Laptop**, dan **Kamera HP** melalui **FastAPI + Docker** pada **Port `8068`**.
+* **Apa yang dibuat:** Model tunggal **`Linear Discriminant Analysis (Shrinkage LDA)`** (*dengan pra-pemrosesan proyeksi `PCA`*, `Unseen Test Accuracy = 83,33%`, `Macro-F1 = 83,31%`, `ROC-AUC = 0,9378`) berbasis `3.791` fitur hibrida (*79 fitur klasik invarian + 3.712 fitur beku MobileNetV3-Small & EfficientNet-B0* + *EXIF & Mirror TTA*), serta Web App responsif Desktop & Mobile **Rapiin** (`ui_rapiin.py`) yang terhubung ke **ESP32-CAM IoT**, **Kamera Laptop**, dan **Kamera HP** melalui **FastAPI + Docker** pada **Port `8068`**.
 
 ---
 
